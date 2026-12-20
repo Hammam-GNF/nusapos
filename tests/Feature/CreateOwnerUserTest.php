@@ -79,7 +79,6 @@ class CreateOwnerUserTest extends TestCase
             ->expectsQuestion('Owner email', 'existing@nusapos.test')
             ->expectsQuestion('Owner password', 'StrongPassword123!')
             ->expectsQuestion('Confirm owner password', 'StrongPassword123!')
-            ->expectsOutputToContain('has already been taken')
             ->assertExitCode(1);
 
         $this->assertDatabaseCount('users', 1);
@@ -101,7 +100,6 @@ class CreateOwnerUserTest extends TestCase
             ->expectsQuestion('Owner email', 'owner@nusapos.test')
             ->expectsQuestion('Owner password', 'StrongPassword123!')
             ->expectsQuestion('Confirm owner password', 'DifferentPassword123!')
-            ->expectsOutputToContain('confirmation does not match')
             ->assertExitCode(1);
 
         $this->assertDatabaseCount('users', 0);

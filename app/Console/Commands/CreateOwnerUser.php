@@ -68,7 +68,7 @@ class CreateOwnerUser extends Command
 
         if ($validator->fails()) {
             foreach ($validator->errors()->all() as $error) {
-                $this->components->error($error);
+                $this->line($error);
             }
 
             return self::FAILURE;

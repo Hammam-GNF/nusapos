@@ -95,6 +95,7 @@ class AuthorizationTest extends TestCase
 
     public function test_user_can_access_own_profile(): void
     {
+        /** @var User $user */
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->get('/profile');
