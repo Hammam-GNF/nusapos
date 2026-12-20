@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Volt\Volt;
@@ -56,7 +57,14 @@ class AuthenticationTest extends TestCase
 
     public function test_navigation_menu_can_be_rendered(): void
     {
-        $user = User::factory()->create();
+        $cashierRole = Role::create([
+            'name' => 'Cashier',
+            'slug' => 'cashier',
+        ]);
+
+        $user = User::factory()->create([
+            'role_id' => $cashierRole->id,
+        ]);
 
         $this->actingAs($user);
 

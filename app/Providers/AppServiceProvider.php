@@ -2,6 +2,8 @@
 
 namespace App\Providers;
 
+use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class AppServiceProvider extends ServiceProvider
@@ -19,6 +21,50 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        Gate::define('access-dashboard', function (User $user): bool {
+            return $user->hasRole('owner')
+                || $user->hasRole('admin')
+                || $user->hasRole('cashier');
+        });
+
+        Gate::define('manage-users', function (User $user): bool {
+            return $user->hasRole('owner');
+        });
+
+        Gate::define('manage-business-settings', function (User $user): bool {
+            return $user->hasRole('owner');
+        });
+
+        Gate::define('manage-catalog', function (User $user): bool {
+            return $user->hasRole('owner')
+                || $user->hasRole('admin');
+        });
+
+        Gate::define('manage-procurement', function (User $user): bool {
+            return $user->hasRole('owner')
+                || $user->hasRole('admin');
+        });
+
+        Gate::define('manage-inventory', function (User $user): bool {
+            return $user->hasRole('owner')
+                || $user->hasRole('admin');
+        });
+
+        Gate::define('view-inventory', function (User $user): bool {
+            return $user->hasRole('owner')
+                || $user->hasRole('admin')
+                || $user->hasRole('cashier');
+        });
+
+        Gate::define('access-pos', function (User $user): bool {
+            return $user->hasRole('owner')
+                || $user->hasRole('admin')
+                || $user->hasRole('cashier');
+        });
+
+        Gate::define('view-reports', function (User $user): bool {
+            return $user->hasRole('owner')
+                || $user->hasRole('admin');
+        });
     }
 }
