@@ -41,13 +41,17 @@ class RoleTest extends TestCase
         $this->assertFalse($user->hasRole('owner'));
     }
 
-    public function test_user_without_role_does_not_have_any_role(): void
+    public function test_user_with_unrecognized_role_does_not_have_known_roles(): void
     {
-        $user = User::factory()->create([
-            'role_id' => null,
+        $role = Role::create([
+            'name' => 'Staff',
+            'slug' => 'staff',
         ]);
 
-        $this->assertNull($user->role);
+        $user = User::factory()->create([
+            'role_id' => $role->id,
+        ]);
+
         $this->assertFalse($user->hasRole('owner'));
         $this->assertFalse($user->hasRole('admin'));
         $this->assertFalse($user->hasRole('cashier'));

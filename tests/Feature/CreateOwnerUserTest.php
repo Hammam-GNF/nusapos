@@ -72,7 +72,6 @@ class CreateOwnerUserTest extends TestCase
 
         User::factory()->create([
             'email' => 'existing@nusapos.test',
-            'role_id' => null,
         ]);
 
         $this->artisan('app:create-owner')

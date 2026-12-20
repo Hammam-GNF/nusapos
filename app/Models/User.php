@@ -15,6 +15,7 @@ use Illuminate\Notifications\Notifiable;
     'email',
     'password',
     'role_id',
+    'store_id',
 ])]
 
 #[Hidden([
@@ -33,6 +34,14 @@ class User extends Authenticatable
     public function role(): BelongsTo
     {
         return $this->belongsTo(Role::class);
+    }
+
+    /**
+     * Get the store assigned to the user.
+     */
+    public function store(): BelongsTo
+    {
+        return $this->belongsTo(Store::class);
     }
 
     /**
