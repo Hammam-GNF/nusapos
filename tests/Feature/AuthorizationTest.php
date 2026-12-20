@@ -69,9 +69,9 @@ class AuthorizationTest extends TestCase
         $this->assertFalse(Gate::forUser($cashier)->allows('view-reports'));
     }
 
-    public function test_user_without_role_cannot_access_authorized_abilities(): void
+    public function test_user_with_unrecognized_role_cannot_access_authorized_abilities(): void
     {
-        $user = User::factory()->create();
+        $user = $this->createUserWithRole('staff');
 
         $this->assertFalse(Gate::forUser($user)->allows('access-dashboard'));
         $this->assertFalse(Gate::forUser($user)->allows('manage-users'));
@@ -84,17 +84,18 @@ class AuthorizationTest extends TestCase
         $this->assertFalse(Gate::forUser($user)->allows('view-reports'));
     }
 
-    public function test_user_without_role_cannot_access_dashboard(): void
+    public function test_user_with_unrecognized_role_cannot_access_dashboard(): void
     {
-        $user = User::factory()->create();
+        $user = $this->createUserWithRole('staff');
 
         $response = $this->actingAs($user)->get('/dashboard');
 
         $response->assertForbidden();
     }
 
-    public function test_user_without_role_can_still_access_own_profile(): void
+    public function test_user_can_access_own_profile(): void
     {
+        /** @var User $user */
         $user = User::factory()->create();
 
         $response = $this->actingAs($user)->get('/profile');
