@@ -1,9 +1,9 @@
 # NusaPOS — Database Design
 
-**Document Version:** 0.1  
-**Project:** NusaPOS  
-**Architecture:** Laravel Modular Monolith  
-**Database:** MySQL  
+**Document Version:** 0.1
+**Project:** NusaPOS
+**Architecture:** Laravel Modular Monolith
+**Database:** MySQL
 **Status:** Initial Design
 
 ---
@@ -885,8 +885,8 @@ Critical operations must use database transactions and appropriate locking mecha
 
 # 10. Document Status
 
-**Version:** 0.1  
-**Status:** Initial Logical Database Design  
+**Version:** 0.1
+**Status:** Initial Logical Database Design
 **Last Updated:** 2026-12-21
 
 This document serves as the initial database design reference for NusaPOS.
