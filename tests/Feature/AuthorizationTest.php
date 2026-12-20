@@ -1,0 +1,104 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Gate;
+use Tests\TestCase;
+
+class AuthorizationTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function createUserWithRole(string $role): User
+    {
+        $roleModel = Role::create([
+            'name' => ucfirst($role),
+            'slug' => $role,
+        ]);
+
+        return User::factory()->create([
+            'role_id' => $roleModel->id,
+        ]);
+    }
+
+    public function test_owner_can_access_owner_abilities(): void
+    {
+        $owner = $this->createUserWithRole('owner');
+
+        $this->assertTrue(Gate::forUser($owner)->allows('access-dashboard'));
+        $this->assertTrue(Gate::forUser($owner)->allows('manage-users'));
+        $this->assertTrue(Gate::forUser($owner)->allows('manage-business-settings'));
+        $this->assertTrue(Gate::forUser($owner)->allows('manage-catalog'));
+        $this->assertTrue(Gate::forUser($owner)->allows('manage-procurement'));
+        $this->assertTrue(Gate::forUser($owner)->allows('manage-inventory'));
+        $this->assertTrue(Gate::forUser($owner)->allows('view-inventory'));
+        $this->assertTrue(Gate::forUser($owner)->allows('access-pos'));
+        $this->assertTrue(Gate::forUser($owner)->allows('view-reports'));
+    }
+
+    public function test_admin_can_access_authorized_abilities(): void
+    {
+        $admin = $this->createUserWithRole('admin');
+
+        $this->assertTrue(Gate::forUser($admin)->allows('access-dashboard'));
+        $this->assertFalse(Gate::forUser($admin)->allows('manage-users'));
+        $this->assertFalse(Gate::forUser($admin)->allows('manage-business-settings'));
+        $this->assertTrue(Gate::forUser($admin)->allows('manage-catalog'));
+        $this->assertTrue(Gate::forUser($admin)->allows('manage-procurement'));
+        $this->assertTrue(Gate::forUser($admin)->allows('manage-inventory'));
+        $this->assertTrue(Gate::forUser($admin)->allows('view-inventory'));
+        $this->assertTrue(Gate::forUser($admin)->allows('access-pos'));
+        $this->assertTrue(Gate::forUser($admin)->allows('view-reports'));
+    }
+
+    public function test_cashier_can_only_access_cashier_abilities(): void
+    {
+        $cashier = $this->createUserWithRole('cashier');
+
+        $this->assertTrue(Gate::forUser($cashier)->allows('access-dashboard'));
+        $this->assertFalse(Gate::forUser($cashier)->allows('manage-users'));
+        $this->assertFalse(Gate::forUser($cashier)->allows('manage-business-settings'));
+        $this->assertFalse(Gate::forUser($cashier)->allows('manage-catalog'));
+        $this->assertFalse(Gate::forUser($cashier)->allows('manage-procurement'));
+        $this->assertFalse(Gate::forUser($cashier)->allows('manage-inventory'));
+        $this->assertTrue(Gate::forUser($cashier)->allows('view-inventory'));
+        $this->assertTrue(Gate::forUser($cashier)->allows('access-pos'));
+        $this->assertFalse(Gate::forUser($cashier)->allows('view-reports'));
+    }
+
+    public function test_user_without_role_cannot_access_authorized_abilities(): void
+    {
+        $user = User::factory()->create();
+
+        $this->assertFalse(Gate::forUser($user)->allows('access-dashboard'));
+        $this->assertFalse(Gate::forUser($user)->allows('manage-users'));
+        $this->assertFalse(Gate::forUser($user)->allows('manage-business-settings'));
+        $this->assertFalse(Gate::forUser($user)->allows('manage-catalog'));
+        $this->assertFalse(Gate::forUser($user)->allows('manage-procurement'));
+        $this->assertFalse(Gate::forUser($user)->allows('manage-inventory'));
+        $this->assertFalse(Gate::forUser($user)->allows('view-inventory'));
+        $this->assertFalse(Gate::forUser($user)->allows('access-pos'));
+        $this->assertFalse(Gate::forUser($user)->allows('view-reports'));
+    }
+
+    public function test_user_without_role_cannot_access_dashboard(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get('/dashboard');
+
+        $response->assertForbidden();
+    }
+
+    public function test_user_without_role_can_still_access_own_profile(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->get('/profile');
+
+        $response->assertOk();
+    }
+}
