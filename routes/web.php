@@ -23,6 +23,16 @@ Route::view('dashboard', 'dashboard')
     ])
     ->name('dashboard');
 
+Route::middleware([
+    'auth',
+    'store.setup.complete',
+    'verified',
+    'can:manage-catalog',
+])->prefix('catalog')->name('catalog.')->group(function () {
+    Volt::route('categories', 'pages.catalog.categories.index')
+        ->name('categories.index');
+});
+
 Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');
