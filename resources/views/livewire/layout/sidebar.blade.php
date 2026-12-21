@@ -159,6 +159,27 @@ new class extends Component
                 </a>
             </div>
         @endcan
+
+        {{-- Procurement Menu --}}
+        @can('manage-procurement')
+            <div>
+                <h3 class="px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Procurement
+                </h3>
+
+                <div class="mt-2 space-y-1">
+                    <a
+                        href="{{ route('procurement.suppliers.index') }}"
+                        class="flex items-center rounded-lg px-3 py-2 text-sm font-medium transition
+                            {{ request()->routeIs('procurement.suppliers.*')
+                                ? 'bg-indigo-50 text-indigo-700'
+                                : 'text-gray-700 hover:bg-gray-100' }}"
+                    >
+                        Suppliers
+                    </a>
+                </div>
+            </div>
+        @endcan
     </nav>
 
     {{-- Account --}}

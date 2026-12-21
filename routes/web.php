@@ -42,6 +42,16 @@ Route::middleware([
         ->name('products.index');
 });
 
+Route::middleware([
+    'auth',
+    'store.setup.complete',
+    'verified',
+    'can:manage-procurement',
+])->prefix('procurement')->name('procurement.')->group(function () {
+    Volt::route('suppliers', 'pages.procurement.suppliers.index')
+        ->name('suppliers.index');
+});
+
 Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');
