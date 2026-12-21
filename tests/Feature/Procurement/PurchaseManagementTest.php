@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Procurement;
 
+use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Role;
 use App\Models\Store;
@@ -276,5 +277,366 @@ class PurchaseManagementTest extends TestCase
         Volt::test('pages.procurement.purchases.index')
             ->set('status', 'invalid-status')
             ->assertSet('status', '');
+    }
+
+    public function test_owner_can_access_purchase_create_page(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $response = $this->actingAs($owner)
+            ->get(route('procurement.purchases.create'));
+
+        $response->assertOk();
+        $response->assertSee('Create Purchase Order');
+        $response->assertSee('Purchase Information');
+        $response->assertSee('Purchase Items');
+    }
+
+    public function test_admin_can_access_purchase_create_page(): void
+    {
+        $store = $this->createStore();
+        $admin = $this->createUserWithRole('admin', $store);
+
+        $response = $this->actingAs($admin)
+            ->get(route('procurement.purchases.create'));
+
+        $response->assertOk();
+    }
+
+    public function test_cashier_cannot_access_purchase_create_page(): void
+    {
+        $store = $this->createStore();
+        $cashier = $this->createUserWithRole('cashier', $store);
+
+        $response = $this->actingAs($cashier)
+            ->get(route('procurement.purchases.create'));
+
+        $response->assertForbidden();
+    }
+
+    public function test_guest_cannot_access_purchase_create_page(): void
+    {
+        $response = $this->get(route('procurement.purchases.create'));
+
+        $response->assertRedirect(route('login'));
+    }
+
+    public function test_owner_can_create_purchase_order(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $supplier = Supplier::factory()->create([
+            'name' => 'PT Supplier Create',
+            'is_active' => true,
+        ]);
+
+        $product = Product::factory()->create([
+            'name' => 'Mineral Water 600ml',
+            'sku' => 'SKU-CREATE-001',
+            'purchase_price' => 8000,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.create')
+            ->set('supplier_id', (string) $supplier->id)
+            ->set('purchase_date', '2026-12-22')
+            ->set('items', [
+                [
+                    'product_id' => (string) $product->id,
+                    'quantity' => '2',
+                    'unit_cost' => '8000',
+                ],
+            ])
+            ->set('discount_amount', '1000')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('purchases', [
+            'store_id' => $store->id,
+            'supplier_id' => $supplier->id,
+            'user_id' => $owner->id,
+            'purchase_date' => '2026-12-22 00:00:00',
+            'status' => 'draft',
+            'subtotal' => 16000,
+            'discount_amount' => 1000,
+            'total_amount' => 15000,
+        ]);
+
+        $purchase = Purchase::query()
+            ->where('store_id', $store->id)
+            ->where('supplier_id', $supplier->id)
+            ->firstOrFail();
+
+        $this->assertStringStartsWith(
+            'PO-20261222-',
+            $purchase->purchase_number
+        );
+
+        $this->assertDatabaseHas('purchase_items', [
+            'purchase_id' => $purchase->id,
+            'product_id' => $product->id,
+            'product_name' => 'Mineral Water 600ml',
+            'sku' => 'SKU-CREATE-001',
+            'unit_name' => $product->unit->name,
+            'unit_abbreviation' => $product->unit->abbreviation,
+            'quantity' => 2,
+            'unit_cost' => 8000,
+            'subtotal' => 16000,
+        ]);
+    }
+
+    public function test_purchase_order_totals_are_calculated_correctly(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $supplier = Supplier::factory()->create();
+
+        $productA = Product::factory()->create([
+            'purchase_price' => 8000,
+        ]);
+
+        $productB = Product::factory()->create([
+            'purchase_price' => 13000,
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.create')
+            ->set('supplier_id', (string) $supplier->id)
+            ->set('purchase_date', '2026-12-22')
+            ->set('items', [
+                [
+                    'product_id' => (string) $productA->id,
+                    'quantity' => '2.5',
+                    'unit_cost' => '8000',
+                ],
+                [
+                    'product_id' => (string) $productB->id,
+                    'quantity' => '1',
+                    'unit_cost' => '13000',
+                ],
+            ])
+            ->set('discount_amount', '3000')
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        $purchase = Purchase::query()
+            ->where('store_id', $store->id)
+            ->firstOrFail();
+
+        $this->assertSame(33000, $purchase->subtotal);
+        $this->assertSame(3000, $purchase->discount_amount);
+        $this->assertSame(30000, $purchase->total_amount);
+
+        $this->assertDatabaseHas('purchase_items', [
+            'purchase_id' => $purchase->id,
+            'product_id' => $productA->id,
+            'quantity' => 2.5,
+            'subtotal' => 20000,
+        ]);
+
+        $this->assertDatabaseHas('purchase_items', [
+            'purchase_id' => $purchase->id,
+            'product_id' => $productB->id,
+            'quantity' => 1,
+            'subtotal' => 13000,
+        ]);
+    }
+
+    public function test_purchase_order_does_not_change_product_master_price(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $supplier = Supplier::factory()->create();
+
+        $product = Product::factory()->create([
+            'purchase_price' => 8000,
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.create')
+            ->set('supplier_id', (string) $supplier->id)
+            ->set('purchase_date', '2026-12-22')
+            ->set('items', [
+                [
+                    'product_id' => (string) $product->id,
+                    'quantity' => '2',
+                    'unit_cost' => '9500',
+                ],
+            ])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'purchase_price' => 8000,
+        ]);
+
+        $this->assertDatabaseHas('purchase_items', [
+            'product_id' => $product->id,
+            'unit_cost' => 9500,
+            'subtotal' => 19000,
+        ]);
+    }
+
+    public function test_inactive_supplier_cannot_be_used_for_purchase_order(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $supplier = Supplier::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $product = Product::factory()->create();
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.create')
+            ->set('supplier_id', (string) $supplier->id)
+            ->set('purchase_date', '2026-12-22')
+            ->set('items', [
+                [
+                    'product_id' => (string) $product->id,
+                    'quantity' => '1',
+                    'unit_cost' => '8000',
+                ],
+            ])
+            ->call('save')
+            ->assertHasErrors(['supplier_id']);
+
+        $this->assertDatabaseCount('purchases', 0);
+    }
+
+    public function test_inactive_product_cannot_be_added_to_purchase_order(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $supplier = Supplier::factory()->create();
+
+        $product = Product::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.create')
+            ->set('supplier_id', (string) $supplier->id)
+            ->set('purchase_date', '2026-12-22')
+            ->set('items', [
+                [
+                    'product_id' => (string) $product->id,
+                    'quantity' => '1',
+                    'unit_cost' => '8000',
+                ],
+            ])
+            ->call('save')
+            ->assertHasErrors(['items.0.product_id']);
+
+        $this->assertDatabaseCount('purchases', 0);
+    }
+
+    public function test_duplicate_products_are_rejected_in_purchase_order(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $supplier = Supplier::factory()->create();
+        $product = Product::factory()->create();
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.create')
+            ->set('supplier_id', (string) $supplier->id)
+            ->set('purchase_date', '2026-12-22')
+            ->set('items', [
+                [
+                    'product_id' => (string) $product->id,
+                    'quantity' => '1',
+                    'unit_cost' => '8000',
+                ],
+                [
+                    'product_id' => (string) $product->id,
+                    'quantity' => '2',
+                    'unit_cost' => '8000',
+                ],
+            ])
+            ->call('save')
+            ->assertHasErrors(['items.1.product_id']);
+
+        $this->assertDatabaseCount('purchases', 0);
+    }
+
+    public function test_discount_cannot_exceed_purchase_subtotal(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $supplier = Supplier::factory()->create();
+        $product = Product::factory()->create();
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.create')
+            ->set('supplier_id', (string) $supplier->id)
+            ->set('purchase_date', '2026-12-22')
+            ->set('items', [
+                [
+                    'product_id' => (string) $product->id,
+                    'quantity' => '1',
+                    'unit_cost' => '8000',
+                ],
+            ])
+            ->set('discount_amount', '9000')
+            ->call('save')
+            ->assertHasErrors(['discount_amount']);
+
+        $this->assertDatabaseCount('purchases', 0);
+    }
+
+    public function test_purchase_order_is_created_for_authenticated_users_store(): void
+    {
+        $storeA = $this->createStore('Toko A', 'TOKO-A');
+        $storeB = $this->createStore('Toko B', 'TOKO-B');
+
+        $ownerA = $this->createUserWithRole('owner', $storeA);
+
+        $supplier = Supplier::factory()->create();
+        $product = Product::factory()->create();
+
+        $this->actingAs($ownerA);
+
+        Volt::test('pages.procurement.purchases.create')
+            ->set('supplier_id', (string) $supplier->id)
+            ->set('purchase_date', '2026-12-22')
+            ->set('items', [
+                [
+                    'product_id' => (string) $product->id,
+                    'quantity' => '1',
+                    'unit_cost' => '8000',
+                ],
+            ])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('purchases', [
+            'store_id' => $storeA->id,
+            'user_id' => $ownerA->id,
+        ]);
+
+        $this->assertDatabaseMissing('purchases', [
+            'store_id' => $storeB->id,
+            'user_id' => $ownerA->id,
+        ]);
     }
 }
