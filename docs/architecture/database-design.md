@@ -497,7 +497,7 @@ Business rules:
 
 ## E. Inventory Management
 
-### 4.11 inventory_stocks
+### 4.13 inventory_stocks
 
 Stores the current inventory balance for each product at each store.
 
@@ -530,7 +530,7 @@ New Average Cost =
 
 The result must be rounded according to the application's defined currency rounding rules.
 
-### 4.12 stock_movements
+### 4.14 stock_movements
 
 Stores inventory movement history.
 
@@ -580,7 +580,7 @@ Damaged returned products are not included in sellable inventory. Their disposit
 
 ## F. Customer Management
 
-### 4.13 customers
+### 4.15 customers
 
 Stores customer information.
 
@@ -605,7 +605,7 @@ Business rules:
 
 ## G. POS and Sales
 
-### 4.14 sales
+### 4.16 sales
 
 Stores sales transactions.
 
@@ -644,7 +644,7 @@ Business rules:
 - Invoice numbers must be unique.
 - Payment totals must satisfy the defined payment rules before completion.
 
-### 4.15 sale_items
+### 4.17 sale_items
 
 Stores individual products within a sales transaction.
 
@@ -675,7 +675,7 @@ Business rules:
 
 ## H. Payment Management
 
-### 4.16 payment_methods
+### 4.18 payment_methods
 
 Stores supported payment methods.
 
@@ -694,7 +694,7 @@ Initial payment methods:
 - bank_transfer
 - qris_manual
 
-### 4.17 payments
+### 4.19 payments
 
 Stores payments associated with sales transactions.
 
@@ -731,7 +731,7 @@ Cash payment handling, including received amount and change, will be specified i
 
 ## I. Sales Return
 
-### 4.18 sales_returns
+### 4.20 sales_returns
 
 Stores product return transactions.
 
@@ -755,7 +755,7 @@ Business rules:
 - Returned quantities cannot exceed the original sold quantity after accounting for previous returns.
 - Return records must preserve their historical information.
 
-### 4.19 sales_return_items
+### 4.21 sales_return_items
 
 Stores individual returned products.
 
