@@ -50,6 +50,12 @@ Route::middleware([
 ])->prefix('procurement')->name('procurement.')->group(function () {
     Volt::route('suppliers', 'pages.procurement.suppliers.index')
         ->name('suppliers.index');
+
+    Volt::route('purchases', 'pages.procurement.purchases.index')
+        ->name('purchases.index');
+
+    Volt::route('purchases/{purchase}', 'pages.procurement.purchases.show')
+        ->name('purchases.show');
 });
 
 Route::view('profile', 'profile')

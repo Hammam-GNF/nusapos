@@ -163,19 +163,53 @@ new class extends Component
         {{-- Procurement Menu --}}
         @can('manage-procurement')
             <div>
-                <h3 class="px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
                     Procurement
-                </h3>
+                </p>
 
-                <div class="mt-2 space-y-1">
+                <div class="space-y-1">
                     <a
                         href="{{ route('procurement.suppliers.index') }}"
-                        class="flex items-center rounded-lg px-3 py-2 text-sm font-medium transition
-                            {{ request()->routeIs('procurement.suppliers.*')
-                                ? 'bg-indigo-50 text-indigo-700'
-                                : 'text-gray-700 hover:bg-gray-100' }}"
+                        wire:navigate
+                        @click="$dispatch('close-sidebar')"
+                        @class([
+                            'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                            'bg-indigo-600 text-white' => request()->routeIs('procurement.suppliers.*'),
+                            'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('procurement.suppliers.*'),
+                        ])
                     >
-                        Suppliers
+                        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="1.8"
+                                d="M16 18.5a4 4 0 0 0-8 0M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19 8v6m-3-3h6"
+                            />
+                        </svg>
+
+                        <span>Suppliers</span>
+                    </a>
+
+                    <a
+                        href="{{ route('procurement.purchases.index') }}"
+                        wire:navigate
+                        @click="$dispatch('close-sidebar')"
+                        @class([
+                            'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                            'bg-indigo-600 text-white' => request()->routeIs('procurement.purchases.*'),
+                            'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('procurement.purchases.*'),
+                        ])
+                    >
+                        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="1.8"
+                                d="M3.75 7.5h16.5v12h-16.5v-12ZM3.75 10.5h16.5M8.25 7.5V4.5h7.5v3M8.25 14.25h3.75"
+                            />
+                        </svg>
+
+                        <span>Purchase Orders</span>
                     </a>
                 </div>
             </div>
