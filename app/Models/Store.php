@@ -21,17 +21,19 @@ class Store extends Model
         'is_active',
     ];
 
-    /**
-     * Get users assigned to this store.
-     */
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
     }
 
     /**
-     * Get the attributes that should be cast.
+     * Get purchases associated with this store.
      */
+    public function purchases(): HasMany
+    {
+        return $this->hasMany(Purchase::class);
+    }
+
     protected function casts(): array
     {
         return [
