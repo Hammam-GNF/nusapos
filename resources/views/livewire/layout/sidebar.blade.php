@@ -1,0 +1,230 @@
+<?php
+
+use App\Livewire\Actions\Logout;
+use Livewire\Volt\Component;
+
+new class extends Component
+{
+    public function logout(Logout $logout): void
+    {
+        $logout();
+
+        $this->redirect('/', navigate: true);
+    }
+}; ?>
+
+<aside class="flex h-full flex-col bg-gray-900 text-white">
+    {{-- Brand --}}
+    <div class="flex h-16 shrink-0 items-center border-b border-gray-800 px-6">
+        <a
+            href="{{ route('dashboard') }}"
+            wire:navigate
+            @click="$dispatch('close-sidebar')"
+            class="flex items-center gap-3"
+        >
+            <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-indigo-600 font-bold text-white">
+                N
+            </div>
+
+            <span class="text-lg font-semibold tracking-wide">
+                NusaPOS
+            </span>
+        </a>
+    </div>
+
+    {{-- Navigation --}}
+    <nav class="flex-1 space-y-6 overflow-y-auto px-3 py-6">
+        {{-- Main Menu --}}
+        <div>
+            <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                Main Menu
+            </p>
+
+            <a
+                href="{{ route('dashboard') }}"
+                wire:navigate
+                @click="$dispatch('close-sidebar')"
+                @class([
+                    'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                    'bg-indigo-600 text-white' => request()->routeIs('dashboard'),
+                    'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('dashboard'),
+                ])
+            >
+                <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="1.8"
+                        d="M3 10.5 12 3l9 7.5M5.25 9v11.25h13.5V9M9 20.25v-6h6v6"
+                    />
+                </svg>
+
+                <span>Dashboard</span>
+            </a>
+        </div>
+
+        {{-- Catalog --}}
+        @can('manage-catalog')
+            <div>
+                <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Catalog
+                </p>
+
+                <a
+                    href="{{ route('catalog.categories.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('catalog.categories.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('catalog.categories.*'),
+                    ])
+                >
+                    <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M4 5.25h16M4 12h16M4 18.75h16"
+                        />
+                    </svg>
+
+                    <span>Categories</span>
+                </a>
+
+                <a
+                    href="{{ route('catalog.brands.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('catalog.brands.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('catalog.brands.*'),
+                    ])
+                >
+                    <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M7 7h10l2 5-7 7-7-7 2-5ZM7 7l5 5 5-5"
+                        />
+                    </svg>
+
+                    <span>Brands</span>
+                </a>
+
+                <a
+                    href="{{ route('catalog.units.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('catalog.units.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('catalog.units.*'),
+                    ])
+                >
+                    <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9ZM12 12l8-4.5M12 12v9m0-9L4 7.5"
+                        />
+                    </svg>
+
+                    <span>Units</span>
+                </a>
+
+                <a
+                    href="{{ route('catalog.products.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('catalog.products.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('catalog.products.*'),
+                    ])
+                >
+                    <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9ZM8 9.75h8M8 13.5h8"
+                        />
+                    </svg>
+
+                    <span>Products</span>
+                </a>
+            </div>
+        @endcan
+    </nav>
+
+    {{-- Account --}}
+    <div class="shrink-0 border-t border-gray-800 p-3">
+        <div class="mb-3 flex items-center gap-3 rounded-lg px-3 py-2">
+            <div class="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-gray-700 text-sm font-semibold uppercase">
+                {{ substr(auth()->user()->name, 0, 1) }}
+            </div>
+
+            <div class="min-w-0 flex-1">
+                <p class="truncate text-sm font-medium text-white">
+                    {{ auth()->user()->name }}
+                </p>
+
+                <p class="truncate text-xs text-gray-400">
+                    {{ auth()->user()->email }}
+                </p>
+            </div>
+        </div>
+
+        {{-- Profile --}}
+        <a
+            href="{{ route('profile') }}"
+            wire:navigate
+            @click="$dispatch('close-sidebar')"
+            @class([
+                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm transition',
+                'bg-gray-800 text-white' => request()->routeIs('profile'),
+                'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('profile'),
+            ])
+        >
+            <svg class="h-5 w-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="1.8"
+                    d="M15.75 6a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0ZM4.5 20.25a7.5 7.5 0 0 1 15 0"
+                />
+            </svg>
+
+            <span>Profile</span>
+        </a>
+
+        {{-- Logout --}}
+        <button
+            type="button"
+            wire:click="logout"
+            wire:loading.attr="disabled"
+            class="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-gray-300 transition hover:bg-red-500/10 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-50"
+        >
+            <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                    stroke-width="1.8"
+                    d="M15.75 9V5.25A2.25 2.25 0 0 0 13.5 3h-6A2.25 2.25 0 0 0 5.25 5.25v13.5A2.25 2.25 0 0 0 7.5 21h6a2.25 2.25 0 0 0 2.25-2.25V15M18 15l3-3m0 0-3-3m3 3H9"
+                />
+            </svg>
+
+            <span wire:loading.remove wire:target="logout">
+                Logout
+            </span>
+
+            <span wire:loading wire:target="logout">
+                Logging out...
+            </span>
+        </button>
+    </div>
+</aside>
