@@ -2,7 +2,6 @@
 
 namespace App\Http\Middleware;
 
-use App\Models\Store;
 use Closure;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\Response;
@@ -10,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 class EnsureStoreSetupComplete
 {
     /**
-     * Ensure the initial store has been created.
+     * Ensure the authenticated Owner is assigned to a store.
      */
     public function handle(Request $request, Closure $next): Response
     {
@@ -20,7 +19,7 @@ class EnsureStoreSetupComplete
             return $next($request);
         }
 
-        $hasStore = Store::query()->exists();
+        $hasStore = $user->store()->exists();
 
         if (! $hasStore && $request->routeIs('dashboard')) {
             return redirect()->route('store.setup');

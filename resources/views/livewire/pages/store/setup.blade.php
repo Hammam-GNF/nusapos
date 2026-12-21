@@ -2,6 +2,7 @@
 
 use App\Models\Role;
 use App\Models\Store;
+use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Livewire\Attributes\Layout;
@@ -37,7 +38,7 @@ new #[Layout('layouts.onboarding')] class extends Component
     }
 
     /**
-     * Create the initial store.
+     * Create the initial store and assign it to the Owner.
      */
     public function save(): void
     {
@@ -46,23 +47,42 @@ new #[Layout('layouts.onboarding')] class extends Component
         $validated = $this->validate();
 
         DB::transaction(function () use ($validated): void {
+            $owner = User::query()
+                ->whereKey(auth()->id())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            if (! $owner->hasRole('owner')) {
+                abort(403);
+            }
+
             Role::query()
                 ->where('slug', 'owner')
                 ->lockForUpdate()
                 ->firstOrFail();
 
-            if (Store::query()->exists()) {
+            if ($owner->store_id !== null) {
                 return;
             }
 
-            Store::create([
-                'name' => $validated['name'],
-                'code' => $validated['code'],
-                'address' => $validated['address'] ?: null,
-                'phone' => $validated['phone'] ?: null,
-                'email' => $validated['email'] ?: null,
-                'timezone' => $validated['timezone'],
-                'is_active' => true,
+            $store = Store::query()
+                ->lockForUpdate()
+                ->first();
+
+            if (! $store) {
+                $store = Store::create([
+                    'name' => $validated['name'],
+                    'code' => $validated['code'],
+                    'address' => $validated['address'] ?: null,
+                    'phone' => $validated['phone'] ?: null,
+                    'email' => $validated['email'] ?: null,
+                    'timezone' => $validated['timezone'],
+                    'is_active' => true,
+                ]);
+            }
+
+            $owner->update([
+                'store_id' => $store->id,
             ]);
         });
 

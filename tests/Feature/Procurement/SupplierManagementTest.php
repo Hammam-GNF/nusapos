@@ -23,6 +23,7 @@ class SupplierManagementTest extends TestCase
 
         return User::factory()->create([
             'role_id' => $roleModel->id,
+            'store_id' => Store::query()->value('id'),
             'email_verified_at' => now(),
         ]);
     }
@@ -294,5 +295,35 @@ class SupplierManagementTest extends TestCase
             ->set('search', 'Andi Wijaya')
             ->assertSee('PT Maju Jaya')
             ->assertDontSee('sumber@example.com');
+    }
+
+    public function test_owner_without_store_cannot_access_supplier_management(): void
+    {
+        $owner = $this->createUserWithRole('owner');
+
+        $response = $this->actingAs($owner)
+            ->get(route('procurement.suppliers.index'));
+
+        $response->assertForbidden();
+    }
+
+    public function test_owner_with_inactive_store_cannot_access_supplier_management(): void
+    {
+        $store = Store::create([
+            'name' => 'Toko Nonaktif',
+            'code' => 'TOKO-NONAKTIF',
+            'is_active' => false,
+        ]);
+
+        $owner = $this->createUserWithRole('owner');
+
+        $owner->update([
+            'store_id' => $store->id,
+        ]);
+
+        $response = $this->actingAs($owner)
+            ->get(route('procurement.suppliers.index'));
+
+        $response->assertForbidden();
     }
 }
