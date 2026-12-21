@@ -50,14 +50,22 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Gate::define('manage-inventory', function (User $user): bool {
-            return $user->hasRole('owner')
-                || $user->hasRole('admin');
+            return (
+                $user->hasRole('owner')
+                || $user->hasRole('admin')
+            ) && $user->store()
+                ->where('is_active', true)
+                ->exists();
         });
 
         Gate::define('view-inventory', function (User $user): bool {
-            return $user->hasRole('owner')
+            return (
+                $user->hasRole('owner')
                 || $user->hasRole('admin')
-                || $user->hasRole('cashier');
+                || $user->hasRole('cashier')
+            ) && $user->store()
+                ->where('is_active', true)
+                ->exists();
         });
 
         Gate::define('access-pos', function (User $user): bool {

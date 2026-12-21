@@ -7,6 +7,7 @@ use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 class AuthorizationTest extends TestCase
@@ -25,7 +26,7 @@ class AuthorizationTest extends TestCase
         $store = $withStore
             ? Store::create([
                 'name' => 'Toko Testing',
-                'code' => 'TOKO-TEST',
+                'code' => 'TOKO-'.Str::upper((string) Str::ulid()),
             ])
             : null;
 
@@ -83,6 +84,29 @@ class AuthorizationTest extends TestCase
         );
     }
 
+    public function test_owner_without_store_cannot_manage_inventory(): void
+    {
+        $owner = $this->createUserWithRole('owner', withStore: false);
+
+        $this->assertFalse(Gate::forUser($owner)->allows('manage-inventory'));
+        $this->assertFalse(Gate::forUser($owner)->allows('view-inventory'));
+    }
+
+    public function test_admin_without_store_cannot_manage_inventory(): void
+    {
+        $admin = $this->createUserWithRole('admin', withStore: false);
+
+        $this->assertFalse(Gate::forUser($admin)->allows('manage-inventory'));
+        $this->assertFalse(Gate::forUser($admin)->allows('view-inventory'));
+    }
+
+    public function test_cashier_without_store_cannot_view_inventory(): void
+    {
+        $cashier = $this->createUserWithRole('cashier', withStore: false);
+
+        $this->assertFalse(Gate::forUser($cashier)->allows('view-inventory'));
+    }
+
     public function test_cashier_can_only_access_cashier_abilities(): void
     {
         $cashier = $this->createUserWithRole('cashier');
@@ -130,5 +154,30 @@ class AuthorizationTest extends TestCase
         $response = $this->actingAs($user)->get('/profile');
 
         $response->assertOk();
+    }
+
+    public function test_users_cannot_access_inventory_when_store_is_inactive(): void
+    {
+        $owner = $this->createUserWithRole('owner');
+        $admin = $this->createUserWithRole('admin');
+        $cashier = $this->createUserWithRole('cashier');
+
+        Store::query()->update([
+            'is_active' => false,
+        ]);
+
+        foreach ([$owner, $admin, $cashier] as $user) {
+            $this->assertFalse(
+                Gate::forUser($user)->allows('view-inventory')
+            );
+        }
+
+        $this->assertFalse(
+            Gate::forUser($owner)->allows('manage-inventory')
+        );
+
+        $this->assertFalse(
+            Gate::forUser($admin)->allows('manage-inventory')
+        );
     }
 }
