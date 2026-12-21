@@ -60,8 +60,17 @@ Route::middleware([
     Volt::route('purchases/{purchase}/edit', 'pages.procurement.purchases.edit')
         ->name('purchases.edit');
 
+    Volt::route('purchases/{purchase}/receive', 'pages.procurement.goods-receipts.create')
+        ->name('purchases.receive');
+
+    Volt::route('goods-receipts', 'pages.procurement.goods-receipts.index')
+        ->name('goods-receipts.index');
+
     Volt::route('purchases/{purchase}', 'pages.procurement.purchases.show')
         ->name('purchases.show');
+
+    Volt::route('goods-receipts/{goodsReceipt}', 'pages.procurement.goods-receipts.show')
+        ->name('goods-receipts.show');
 });
 
 Route::view('profile', 'profile')
