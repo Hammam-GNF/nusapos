@@ -42,6 +42,37 @@ Route::middleware([
         ->name('products.index');
 });
 
+Route::middleware([
+    'auth',
+    'store.setup.complete',
+    'verified',
+    'can:manage-procurement',
+])->prefix('procurement')->name('procurement.')->group(function () {
+    Volt::route('suppliers', 'pages.procurement.suppliers.index')
+        ->name('suppliers.index');
+
+    Volt::route('purchases', 'pages.procurement.purchases.index')
+        ->name('purchases.index');
+
+    Volt::route('purchases/create', 'pages.procurement.purchases.create')
+        ->name('purchases.create');
+
+    Volt::route('purchases/{purchase}/edit', 'pages.procurement.purchases.edit')
+        ->name('purchases.edit');
+
+    Volt::route('purchases/{purchase}/receive', 'pages.procurement.goods-receipts.create')
+        ->name('purchases.receive');
+
+    Volt::route('goods-receipts', 'pages.procurement.goods-receipts.index')
+        ->name('goods-receipts.index');
+
+    Volt::route('purchases/{purchase}', 'pages.procurement.purchases.show')
+        ->name('purchases.show');
+
+    Volt::route('goods-receipts/{goodsReceipt}', 'pages.procurement.goods-receipts.show')
+        ->name('goods-receipts.show');
+});
+
 Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');

@@ -88,9 +88,11 @@ class StoreSetupTest extends TestCase
             'is_active' => true,
         ]);
 
+        $store = Store::where('code', 'TOKO-001')->firstOrFail();
+
         $this->assertDatabaseHas('users', [
             'id' => $owner->id,
-            'store_id' => null,
+            'store_id' => $store->id,
         ]);
 
         $this->assertDatabaseCount('stores', 1);

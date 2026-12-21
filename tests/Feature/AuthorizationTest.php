@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\Role;
+use App\Models\Store;
 use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Gate;
@@ -12,15 +13,25 @@ class AuthorizationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function createUserWithRole(string $role): User
-    {
+    private function createUserWithRole(
+        string $role,
+        bool $withStore = true,
+    ): User {
         $roleModel = Role::create([
             'name' => ucfirst($role),
             'slug' => $role,
         ]);
 
+        $store = $withStore
+            ? Store::create([
+                'name' => 'Toko Testing',
+                'code' => 'TOKO-TEST',
+            ])
+            : null;
+
         return User::factory()->create([
             'role_id' => $roleModel->id,
+            'store_id' => $store?->id,
         ]);
     }
 
@@ -52,6 +63,24 @@ class AuthorizationTest extends TestCase
         $this->assertTrue(Gate::forUser($admin)->allows('view-inventory'));
         $this->assertTrue(Gate::forUser($admin)->allows('access-pos'));
         $this->assertTrue(Gate::forUser($admin)->allows('view-reports'));
+    }
+
+    public function test_owner_without_store_cannot_manage_procurement(): void
+    {
+        $owner = $this->createUserWithRole('owner', withStore: false);
+
+        $this->assertFalse(
+            Gate::forUser($owner)->allows('manage-procurement')
+        );
+    }
+
+    public function test_admin_without_store_cannot_manage_procurement(): void
+    {
+        $admin = $this->createUserWithRole('admin', withStore: false);
+
+        $this->assertFalse(
+            Gate::forUser($admin)->allows('manage-procurement')
+        );
     }
 
     public function test_cashier_can_only_access_cashier_abilities(): void

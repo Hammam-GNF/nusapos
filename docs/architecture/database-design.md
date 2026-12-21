@@ -119,6 +119,11 @@ erDiagram
     PURCHASES ||--|{ PURCHASE_ITEMS : contains
     PRODUCTS ||--o{ PURCHASE_ITEMS : purchased
 
+    PURCHASES ||--o{ GOODS_RECEIPTS : has
+    USERS ||--o{ GOODS_RECEIPTS : receives
+    GOODS_RECEIPTS ||--|{ GOODS_RECEIPT_ITEMS : contains
+    PURCHASE_ITEMS ||--o{ GOODS_RECEIPT_ITEMS : received
+
     STORES ||--o{ INVENTORY_STOCKS : owns
     PRODUCTS ||--o{ INVENTORY_STOCKS : has
 
@@ -324,7 +329,9 @@ Historical purchase costs are stored in purchase_items, while historical sales c
 
 ### 4.8 suppliers
 
-Stores supplier information.
+Stores global supplier information.
+
+Suppliers are shared across stores and are not tied to a specific store.
 
 | Column | Type | Constraint |
 |---|---|---|
@@ -338,9 +345,17 @@ Stores supplier information.
 | created_at | TIMESTAMP | NULL |
 | updated_at | TIMESTAMP | NULL |
 
+Business rules:
+
+- Inactive suppliers cannot be selected for new purchase orders.
+- Suppliers should be deactivated instead of deleted when they have transaction history.
+- Supplier records are shared across all stores.
+
 ### 4.9 purchases
 
-Stores purchase transactions from suppliers.
+Stores purchase orders (PO) created by the store.
+
+Each purchase belongs to one store and one supplier. A purchase may have multiple goods receipts.
 
 | Column | Type | Constraint |
 |---|---|---|
@@ -355,28 +370,41 @@ Stores purchase transactions from suppliers.
 | discount_amount | BIGINT UNSIGNED | DEFAULT 0 |
 | total_amount | BIGINT UNSIGNED | DEFAULT 0 |
 | notes | TEXT | NULL |
-| received_at | TIMESTAMP | NULL |
 | created_at | TIMESTAMP | NULL |
 | updated_at | TIMESTAMP | NULL |
 
 Purchase statuses:
 
-- draft
-- ordered
-- received
-- cancelled
+- draft: purchase order is being prepared and has not been sent to the supplier.
+- ordered: purchase order has been sent to the supplier, but no goods have been received.
+- partially_received: some ordered quantities have been received, but outstanding quantities remain.
+- received: all ordered quantities have been received.
+- cancelled: purchase order has been cancelled before any goods receipt.
 
 Business rules:
 
-- Draft and ordered purchases do not increase inventory.
-- Inventory increases only after goods are received.
-- Received purchases must not be received twice.
-- Cancelled purchases must not affect inventory.
-- Received purchases should not be edited directly.
+- Draft purchases can be edited.
+- Draft purchases do not affect inventory.
+- Ordered purchases represent purchase orders sent to suppliers.
+- Purchase items become locked after a purchase is ordered.
+- Ordered purchases may be cancelled only if no goods receipt has been recorded.
+- Partial receiving is supported.
+- A purchase may have multiple goods receipts.
+- A purchase becomes partially_received when some, but not all, ordered quantities have been received.
+- A purchase becomes received when all ordered quantities have been received.
+- Cancelled purchases cannot be processed further.
+- Received purchases cannot be edited directly.
+- Purchase totals are calculated by the application.
+- Purchase numbers must be unique.
+- Subtotal is the sum of all purchase item subtotals.
+- Total amount is calculated as subtotal minus discount amount.
+- Discount amount must not exceed subtotal.
 
 ### 4.10 purchase_items
 
-Stores individual products within a purchase transaction.
+Stores products and ordered quantities within a purchase order.
+
+Product and unit information is stored as snapshots to preserve historical records.
 
 | Column | Type | Constraint |
 |---|---|---|
@@ -385,6 +413,8 @@ Stores individual products within a purchase transaction.
 | product_id | BIGINT UNSIGNED | FK, NOT NULL |
 | product_name | VARCHAR(255) | NOT NULL |
 | sku | VARCHAR(100) | NOT NULL |
+| unit_name | VARCHAR(50) | NOT NULL |
+| unit_abbreviation | VARCHAR(20) | NOT NULL |
 | quantity | DECIMAL(14,3) | NOT NULL |
 | unit_cost | BIGINT UNSIGNED | NOT NULL |
 | subtotal | BIGINT UNSIGNED | NOT NULL |
@@ -396,13 +426,78 @@ Business rules:
 - Quantity must be greater than zero.
 - Unit cost cannot be negative.
 - Subtotal is calculated by the application.
-- Product name and SKU are snapshots for historical records.
+- Product name, SKU, and unit information are snapshots.
+- Only active products may be added to new purchase orders.
+- Unit cost represents the planned or ordered purchase price.
+- Historical purchase items must not be silently deleted.
+- Subtotal is calculated as quantity multiplied by unit cost.
+- Fractional Rupiah results are rounded to the nearest whole Rupiah.
+
+### 4.11 goods_receipts
+
+Stores goods receiving transactions associated with purchase orders.
+
+One purchase order may have multiple goods receipts to support partial receiving.
+
+| Column | Type | Constraint |
+|---|---|---|
+| id | BIGINT UNSIGNED | PK |
+| purchase_id | BIGINT UNSIGNED | FK, NOT NULL |
+| user_id | BIGINT UNSIGNED | FK, NOT NULL |
+| receipt_number | VARCHAR(100) | UNIQUE, NOT NULL |
+| received_date | DATE | NOT NULL |
+| notes | TEXT | NULL |
+| created_at | TIMESTAMP | NULL |
+| updated_at | TIMESTAMP | NULL |
+
+Business rules:
+
+- A goods receipt must belong to an existing purchase order.
+- Goods receipts may only be recorded for ordered or partially_received purchases.
+- A purchase order must not be cancelled after a goods receipt has been recorded.
+- A goods receipt cannot exceed the outstanding quantity of its purchase items.
+- Goods receipts are immutable after recording through normal application operations.
+- Goods receipts cannot be deleted through normal CRUD operations.
+- Corrections must use a controlled reversal or adjustment process in Inventory.
+- Recording a goods receipt in Procurement does not directly update inventory in Stage 4.
+
+### 4.12 goods_receipt_items
+
+Stores the actual products and quantities received in a goods receipt.
+
+Each item references the corresponding purchase item.
+
+| Column | Type | Constraint |
+|---|---|---|
+| id | BIGINT UNSIGNED | PK |
+| goods_receipt_id | BIGINT UNSIGNED | FK, NOT NULL |
+| purchase_item_id | BIGINT UNSIGNED | FK, NOT NULL |
+| quantity | DECIMAL(14,3) | NOT NULL |
+| unit_cost | BIGINT UNSIGNED | NOT NULL |
+| subtotal | BIGINT UNSIGNED | NOT NULL |
+| created_at | TIMESTAMP | NULL |
+| updated_at | TIMESTAMP | NULL |
+
+Business rules:
+
+- Quantity must be greater than zero.
+- Unit cost cannot be negative.
+- Subtotal is calculated by the application.
+- Unit cost represents the actual received purchase cost.
+- Actual received cost may differ from the ordered unit cost in purchase_items.
+- Multiple goods receipt items may reference the same purchase item across different receipts.
+- Total received quantity must never exceed the ordered quantity.
+- Outstanding quantity is calculated from ordered quantity minus total previously received quantity.
+- Quantity validation must be concurrency-safe.
+- Goods receipt items cannot be edited or deleted through normal application operations.
+- Subtotal is calculated as received quantity multiplied by actual unit cost.
+- Fractional Rupiah results are rounded to the nearest whole Rupiah.
 
 ---
 
 ## E. Inventory Management
 
-### 4.11 inventory_stocks
+### 4.13 inventory_stocks
 
 Stores the current inventory balance for each product at each store.
 
@@ -435,7 +530,7 @@ New Average Cost =
 
 The result must be rounded according to the application's defined currency rounding rules.
 
-### 4.12 stock_movements
+### 4.14 stock_movements
 
 Stores inventory movement history.
 
@@ -485,7 +580,7 @@ Damaged returned products are not included in sellable inventory. Their disposit
 
 ## F. Customer Management
 
-### 4.13 customers
+### 4.15 customers
 
 Stores customer information.
 
@@ -510,7 +605,7 @@ Business rules:
 
 ## G. POS and Sales
 
-### 4.14 sales
+### 4.16 sales
 
 Stores sales transactions.
 
@@ -549,7 +644,7 @@ Business rules:
 - Invoice numbers must be unique.
 - Payment totals must satisfy the defined payment rules before completion.
 
-### 4.15 sale_items
+### 4.17 sale_items
 
 Stores individual products within a sales transaction.
 
@@ -580,7 +675,7 @@ Business rules:
 
 ## H. Payment Management
 
-### 4.16 payment_methods
+### 4.18 payment_methods
 
 Stores supported payment methods.
 
@@ -599,7 +694,7 @@ Initial payment methods:
 - bank_transfer
 - qris_manual
 
-### 4.17 payments
+### 4.19 payments
 
 Stores payments associated with sales transactions.
 
@@ -636,7 +731,7 @@ Cash payment handling, including received amount and change, will be specified i
 
 ## I. Sales Return
 
-### 4.18 sales_returns
+### 4.20 sales_returns
 
 Stores product return transactions.
 
@@ -660,7 +755,7 @@ Business rules:
 - Returned quantities cannot exceed the original sold quantity after accounting for previous returns.
 - Return records must preserve their historical information.
 
-### 4.19 sales_return_items
+### 4.21 sales_return_items
 
 Stores individual returned products.
 
@@ -705,8 +800,12 @@ Business rules:
 | Supplier → Purchases | RESTRICT |
 | Store → Purchases | RESTRICT |
 | User → Purchases | RESTRICT |
-| Purchase → Purchase Items | CASCADE |
+| Purchase → Purchase Items | RESTRICT |
 | Product → Purchase Items | RESTRICT |
+| Purchase → Goods Receipts | RESTRICT |
+| User → Goods Receipts | RESTRICT |
+| Goods Receipt → Goods Receipt Items | RESTRICT |
+| Purchase Item → Goods Receipt Items | RESTRICT |
 | Customer → Sales | SET NULL |
 | Store → Sales | RESTRICT |
 | User → Sales | RESTRICT |
@@ -722,8 +821,11 @@ General rules:
 
 - Master data should generally be deactivated instead of deleted.
 - Historical transactions must be preserved.
-- Completed financial transactions must not be removed through normal CRUD operations.
+- Completed financial and inventory transactions must not be removed through normal CRUD operations.
+- Purchase orders and goods receipts must not be hard-deleted through normal application operations.
+- Draft purchases should be cancelled rather than deleted.
 - CASCADE should only be used where deleting a parent cannot destroy important historical business records.
+- Historical procurement records must remain accessible even when their associated master data becomes inactive.
 
 ---
 
@@ -741,6 +843,7 @@ In addition to primary keys and unique constraints, the following indexes are re
 | purchases | store_id, purchase_date |
 | purchases | supplier_id |
 | purchases | status |
+| goods_receipts | purchase_id, received_date |
 | inventory_stocks | store_id, product_id UNIQUE |
 | stock_movements | store_id, product_id, created_at |
 | stock_movements | reference_type, reference_id |
@@ -755,7 +858,14 @@ In addition to primary keys and unique constraints, the following indexes are re
 | sales_returns | return_date |
 | sales_return_items | sale_item_id |
 
+Unique constraints:
+
+- purchases.purchase_number
+- goods_receipts.receipt_number
+
 Indexes should be added according to query requirements and verified against actual application usage.
+
+Foreign key indexes automatically created by MySQL should be considered before adding additional indexes.
 
 Avoid unnecessary indexes.
 
@@ -795,18 +905,46 @@ If any operation fails, the entire transaction must be rolled back.
 
 ## 7.3 Purchase Transaction
 
+Procurement and Inventory are separate workflows.
+
 Recommended process:
 
-1. Create purchase.
-2. Add purchase items.
-3. Validate purchase details.
-4. Mark purchase as received.
-5. Increase inventory.
-6. Update average inventory cost.
-7. Record stock movements.
-8. Commit the transaction.
+1. Create a draft purchase order.
+2. Select an active supplier.
+3. Add active products and ordered quantities.
+4. Validate purchase details.
+5. Calculate purchase item subtotals and purchase totals on the server.
+6. Change the purchase status to ordered.
+7. Record goods receipts when products arrive from the supplier.
+8. Support partial receiving across multiple goods receipts.
+9. Validate received quantities against outstanding ordered quantities.
+10. Store actual received quantities and unit costs.
+11. Update purchase status based on aggregate received quantities.
 
-Draft and ordered purchases must not change inventory.
+Purchase status rules:
+
+- draft: purchase order is being prepared.
+- ordered: purchase order has been sent to the supplier, with no goods receipt recorded.
+- partially_received: some ordered quantities have been received, but outstanding quantities remain.
+- received: all ordered quantities have been received.
+- cancelled: purchase order has been cancelled before any goods receipt.
+
+Goods receiving rules:
+
+- A purchase order may have multiple goods receipts.
+- Total received quantity for each purchase item must never exceed its ordered quantity.
+- Quantity validation must be protected against concurrent receiving operations.
+- Actual received unit cost is stored separately from the ordered unit cost.
+- Goods receipts and their items must preserve historical records.
+- Goods receipt records must not be edited or deleted through normal application operations.
+
+Inventory integration:
+
+- Creating or ordering a purchase does not change inventory.
+- Recording goods receipts in Stage 4 does not directly change inventory.
+- Stage 5 Inventory consumes goods receipt data to update inventory stocks.
+- Inventory updates, weighted average cost calculations, and stock movement records must be performed transactionally.
+- Inventory integration must prevent the same goods receipt from being processed more than once.
 
 ## 7.4 Sales Return
 
