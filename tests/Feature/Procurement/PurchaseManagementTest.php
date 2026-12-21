@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Procurement;
 
+use App\Models\GoodsReceipt;
 use App\Models\Product;
 use App\Models\Purchase;
 use App\Models\Role;
@@ -637,6 +638,241 @@ class PurchaseManagementTest extends TestCase
         $this->assertDatabaseMissing('purchases', [
             'store_id' => $storeB->id,
             'user_id' => $ownerA->id,
+        ]);
+    }
+
+    public function test_owner_can_mark_draft_purchase_order_as_ordered(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $purchase = $this->createPurchase($store, $owner, [
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.show', [
+            'purchase' => $purchase,
+        ])
+            ->call('markAsOrdered')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'status' => 'ordered',
+        ]);
+    }
+
+    public function test_admin_can_mark_draft_purchase_order_as_ordered(): void
+    {
+        $store = $this->createStore();
+        $admin = $this->createUserWithRole('admin', $store);
+
+        $purchase = $this->createPurchase($store, $admin, [
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($admin);
+
+        Volt::test('pages.procurement.purchases.show', [
+            'purchase' => $purchase,
+        ])
+            ->call('markAsOrdered')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'status' => 'ordered',
+        ]);
+    }
+
+    public function test_cashier_cannot_mark_purchase_order_as_ordered(): void
+    {
+        $store = $this->createStore();
+        $cashier = $this->createUserWithRole('cashier', $store);
+
+        $purchase = $this->createPurchase($store, $cashier, [
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($cashier);
+
+        Volt::test('pages.procurement.purchases.show', [
+            'purchase' => $purchase,
+        ])
+            ->call('markAsOrdered')
+            ->assertForbidden();
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'status' => 'draft',
+        ]);
+    }
+
+    public function test_non_draft_purchase_order_cannot_be_marked_as_ordered(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $purchase = $this->createPurchase($store, $owner, [
+            'status' => 'ordered',
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.show', [
+            'purchase' => $purchase,
+        ])
+            ->call('markAsOrdered')
+            ->assertHasErrors(['purchase']);
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'status' => 'ordered',
+        ]);
+    }
+
+    public function test_owner_can_cancel_draft_purchase_order(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $purchase = $this->createPurchase($store, $owner, [
+            'status' => 'draft',
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.show', [
+            'purchase' => $purchase,
+        ])
+            ->call('cancelPurchaseOrder')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'status' => 'cancelled',
+        ]);
+    }
+
+    public function test_owner_can_cancel_ordered_purchase_order_without_receipts(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $purchase = $this->createPurchase($store, $owner, [
+            'status' => 'ordered',
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.show', [
+            'purchase' => $purchase,
+        ])
+            ->call('cancelPurchaseOrder')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'status' => 'cancelled',
+        ]);
+    }
+
+    public function test_purchase_order_with_goods_receipt_cannot_be_cancelled(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $purchase = $this->createPurchase($store, $owner, [
+            'status' => 'ordered',
+        ]);
+
+        GoodsReceipt::factory()->create([
+            'purchase_id' => $purchase->id,
+            'user_id' => $owner->id,
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.show', [
+            'purchase' => $purchase,
+        ])
+            ->call('cancelPurchaseOrder')
+            ->assertHasErrors(['purchase']);
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'status' => 'ordered',
+        ]);
+    }
+
+    public function test_partially_received_purchase_order_cannot_be_cancelled(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $purchase = $this->createPurchase($store, $owner, [
+            'status' => 'partially_received',
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.show', [
+            'purchase' => $purchase,
+        ])
+            ->call('cancelPurchaseOrder')
+            ->assertHasErrors(['purchase']);
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'status' => 'partially_received',
+        ]);
+    }
+
+    public function test_received_purchase_order_cannot_be_cancelled(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $purchase = $this->createPurchase($store, $owner, [
+            'status' => 'received',
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.show', [
+            'purchase' => $purchase,
+        ])
+            ->call('cancelPurchaseOrder')
+            ->assertHasErrors(['purchase']);
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'status' => 'received',
+        ]);
+    }
+
+    public function test_cancelled_purchase_order_cannot_be_cancelled_again(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $purchase = $this->createPurchase($store, $owner, [
+            'status' => 'cancelled',
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.show', [
+            'purchase' => $purchase,
+        ])
+            ->call('cancelPurchaseOrder')
+            ->assertHasErrors(['purchase']);
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'status' => 'cancelled',
         ]);
     }
 }

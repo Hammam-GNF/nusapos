@@ -1,6 +1,9 @@
 <?php
 
 use App\Models\Purchase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Livewire\Attributes\Layout;
 use Livewire\Volt\Component;
 
@@ -8,6 +11,11 @@ new #[Layout('layouts.app')] class extends Component {
     public Purchase $purchase;
 
     public function mount(Purchase $purchase): void
+    {
+        $this->loadPurchase($purchase->id);
+    }
+
+    private function loadPurchase(int $purchaseId): void
     {
         $this->purchase = Purchase::query()
             ->where('store_id', auth()->user()->store_id)
@@ -17,7 +25,71 @@ new #[Layout('layouts.app')] class extends Component {
                 'items',
                 'goodsReceipts',
             ])
-            ->findOrFail($purchase->id);
+            ->findOrFail($purchaseId);
+    }
+
+    public function markAsOrdered(): void
+    {
+        Gate::authorize('manage-procurement');
+
+        DB::transaction(function (): void {
+            $purchase = Purchase::query()
+                ->where('store_id', auth()->user()->store_id)
+                ->lockForUpdate()
+                ->findOrFail($this->purchase->id);
+
+            if ($purchase->status !== 'draft') {
+                throw ValidationException::withMessages([
+                    'purchase' => 'Only draft purchase orders can be marked as ordered.',
+                ]);
+            }
+
+            $purchase->update([
+                'status' => 'ordered',
+            ]);
+        }, 3);
+
+        $this->loadPurchase($this->purchase->id);
+
+        session()->flash(
+            'success',
+            'Purchase order has been marked as ordered.'
+        );
+    }
+
+    public function cancelPurchaseOrder(): void
+    {
+        Gate::authorize('manage-procurement');
+
+        DB::transaction(function (): void {
+            $purchase = Purchase::query()
+                ->where('store_id', auth()->user()->store_id)
+                ->lockForUpdate()
+                ->findOrFail($this->purchase->id);
+
+            if (! in_array($purchase->status, ['draft', 'ordered'], true)) {
+                throw ValidationException::withMessages([
+                    'purchase' => 'Only draft or ordered purchase orders can be cancelled.',
+                ]);
+            }
+
+            if ($purchase->goodsReceipts()->exists()) {
+                throw ValidationException::withMessages([
+                    'purchase' => 'Purchase orders with goods receipts cannot be cancelled.',
+                ]);
+            }
+
+            $purchase->update([
+                'status' => 'cancelled',
+            ]);
+        }, 3);
+
+        $this->loadPurchase($this->purchase->id);
+
+        session()->flash(
+            'success',
+            'Purchase order has been cancelled.'
+        );
     }
 
     public function with(): array
@@ -80,6 +152,82 @@ new #[Layout('layouts.app')] class extends Component {
         </span>
 
     </div>
+
+    {{-- Flash Message --}}
+    @if (session()->has('success'))
+        <div class="rounded-lg border border-green-200 bg-green-50 px-4 py-3 text-sm text-green-800">
+            {{ session('success') }}
+        </div>
+    @endif
+
+    {{-- Validation Error --}}
+    @error('purchase')
+        <div class="rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-800">
+            {{ $message }}
+        </div>
+    @enderror
+
+    {{-- Purchase Order Actions --}}
+    @if (in_array($purchase->status, ['draft', 'ordered'], true))
+        <section class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+
+            <h3 class="text-base font-semibold text-gray-900">
+                Purchase Order Actions
+            </h3>
+
+            <p class="mt-1 text-sm text-gray-500">
+                Manage the current purchase order status.
+            </p>
+
+            <div class="mt-4 flex flex-col gap-3 sm:flex-row">
+
+                @if ($purchase->status === 'draft')
+                    <button
+                        type="button"
+                        wire:click="markAsOrdered"
+                        wire:confirm="Are you sure you want to mark this purchase order as ordered?"
+                        wire:loading.attr="disabled"
+                        wire:target="markAsOrdered"
+                        class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                    >
+                        <span wire:loading.remove wire:target="markAsOrdered">
+                            Mark as Ordered
+                        </span>
+
+                        <span wire:loading wire:target="markAsOrdered">
+                            Processing...
+                        </span>
+                    </button>
+                @endif
+
+                <button
+                    type="button"
+                    wire:click="cancelPurchaseOrder"
+                    wire:confirm="Are you sure you want to cancel this purchase order? This action cannot be undone."
+                    wire:loading.attr="disabled"
+                    wire:target="cancelPurchaseOrder"
+                    class="inline-flex items-center justify-center rounded-lg border border-red-300 bg-white px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    <span wire:loading.remove wire:target="cancelPurchaseOrder">
+                        Cancel Purchase Order
+                    </span>
+
+                    <span wire:loading wire:target="cancelPurchaseOrder">
+                        Processing...
+                    </span>
+                </button>
+
+            </div>
+
+            @if ($purchase->status === 'ordered')
+                <p class="mt-3 text-xs text-gray-500">
+                    This purchase order has been marked as ordered.
+                    It cannot be cancelled after goods receiving has started.
+                </p>
+            @endif
+
+        </section>
+    @endif
 
     <div class="grid grid-cols-1 gap-6 lg:grid-cols-3">
 
