@@ -23,7 +23,7 @@ new #[Layout('layouts.app')] class extends Component {
                 'supplier',
                 'user',
                 'items',
-                'goodsReceipts',
+                'goodsReceipts.user',
             ])
             ->findOrFail($purchaseId);
     }
@@ -124,7 +124,24 @@ new #[Layout('layouts.app')] class extends Component {
     }
 }; ?>
 
-<div class="space-y-6 p-4 sm:p-6 lg:p-8">
+<div
+    class="space-y-6 p-4 sm:p-6 lg:p-8"
+    x-data="{
+        confirmationOpen: false,
+        confirmationAction: null,
+
+        openConfirmation(action) {
+            this.confirmationAction = action;
+            this.confirmationOpen = true;
+        },
+
+        closeConfirmation() {
+            this.confirmationOpen = false;
+            this.confirmationAction = null;
+        }
+    }"
+    @keydown.window="if ($event.key === 'Escape') closeConfirmation()"
+>
 
     {{-- Page Heading --}}
     <div class="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
@@ -156,6 +173,16 @@ new #[Layout('layouts.app')] class extends Component {
                     class="inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
                 >
                     Edit Purchase Order
+                </a>
+            @endif
+
+            @if (in_array($purchase->status, ['ordered', 'partially_received'], true))
+                <a
+                    href="{{ route('procurement.purchases.receive', $purchase->id) }}"
+                    wire:navigate
+                    class="inline-flex items-center rounded-lg bg-green-600 px-4 py-2 text-sm font-medium text-white transition hover:bg-green-700"
+                >
+                    Receive Goods
                 </a>
             @endif
 
@@ -198,37 +225,19 @@ new #[Layout('layouts.app')] class extends Component {
                 @if ($purchase->status === 'draft')
                     <button
                         type="button"
-                        wire:click="markAsOrdered"
-                        wire:confirm="Are you sure you want to mark this purchase order as ordered?"
-                        wire:loading.attr="disabled"
-                        wire:target="markAsOrdered"
-                        class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                        @click="openConfirmation('ordered')"
+                        class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700"
                     >
-                        <span wire:loading.remove wire:target="markAsOrdered">
-                            Mark as Ordered
-                        </span>
-
-                        <span wire:loading wire:target="markAsOrdered">
-                            Processing...
-                        </span>
+                        Mark as Ordered
                     </button>
                 @endif
 
                 <button
                     type="button"
-                    wire:click="cancelPurchaseOrder"
-                    wire:confirm="Are you sure you want to cancel this purchase order? This action cannot be undone."
-                    wire:loading.attr="disabled"
-                    wire:target="cancelPurchaseOrder"
-                    class="inline-flex items-center justify-center rounded-lg border border-red-300 bg-white px-4 py-2.5 text-sm font-medium text-red-700 hover:bg-red-50 disabled:cursor-not-allowed disabled:opacity-50"
+                    @click="openConfirmation('cancel')"
+                    class="inline-flex items-center justify-center rounded-lg border border-red-300 bg-white px-4 py-2.5 text-sm font-medium text-red-700 transition hover:bg-red-50"
                 >
-                    <span wire:loading.remove wire:target="cancelPurchaseOrder">
-                        Cancel Purchase Order
-                    </span>
-
-                    <span wire:loading wire:target="cancelPurchaseOrder">
-                        Processing...
-                    </span>
+                    Cancel Purchase Order
                 </button>
 
             </div>
@@ -376,7 +385,7 @@ new #[Layout('layouts.app')] class extends Component {
                                     </td>
 
                                     <td class="whitespace-nowrap px-6 py-4 text-right text-sm text-gray-700">
-                                        {{ number_format((float) $item->quantity, 3, ',', '.') }}
+                                        {{ rtrim(rtrim(number_format((float) $item->quantity, 3, ',', ''), '0'), ',') }}
                                     </td>
 
                                     <td class="whitespace-nowrap px-6 py-4 text-right text-sm text-gray-700">
@@ -478,6 +487,7 @@ new #[Layout('layouts.app')] class extends Component {
                     </p>
                 </div>
 
+                {{-- Receipt Summary --}}
                 <div>
                     <p class="text-sm text-gray-500">
                         Total Receipts
@@ -492,16 +502,259 @@ new #[Layout('layouts.app')] class extends Component {
                     </p>
                 </div>
 
+                {{-- Receipt List --}}
                 <div class="mt-5 border-t border-gray-200 pt-4">
-                    <p class="text-xs leading-5 text-gray-500">
-                        Detailed receiving information will be available
-                        after the Goods Receiving feature is implemented.
-                    </p>
+
+                    <h4 class="mb-3 text-sm font-semibold text-gray-900">
+                        Receiving History
+                    </h4>
+
+                    @forelse ($purchase->goodsReceipts->sortByDesc('received_date') as $receipt)
+                        <div
+                            wire:key="goods-receipt-{{ $receipt->id }}"
+                            class="border-b border-gray-100 py-3 last:border-b-0"
+                        >
+
+                            <div class="flex items-start justify-between gap-3">
+
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-gray-900">
+                                        {{ $receipt->receipt_number }}
+                                    </p>
+
+                                    <p class="mt-1 text-xs text-gray-500">
+                                        Received:
+                                        {{ $receipt->received_date->format('d M Y') }}
+                                    </p>
+
+                                    <p class="mt-1 text-xs text-gray-500">
+                                        Received By:
+                                        {{ $receipt->user->name }}
+                                    </p>
+                                </div>
+
+                                <a
+                                    href="{{ route('procurement.goods-receipts.show', $receipt->id) }}"
+                                    wire:navigate
+                                    class="shrink-0 text-sm font-medium text-indigo-600 hover:text-indigo-800"
+                                >
+                                    View Details
+                                </a>
+
+                            </div>
+
+                        </div>
+
+                    @empty
+                        <div class="rounded-lg bg-gray-50 px-4 py-6 text-center">
+                            <p class="text-sm font-medium text-gray-900">
+                                No goods receipts yet.
+                            </p>
+
+                            <p class="mt-1 text-xs text-gray-500">
+                                No goods have been recorded as received for this purchase order.
+                            </p>
+                        </div>
+                    @endforelse
+
                 </div>
+
+                {{-- Receiving Status Information --}}
+                @if ($purchase->status === 'ordered')
+                    <div class="mt-4 rounded-lg border border-blue-200 bg-blue-50 p-3">
+                        <p class="text-xs leading-5 text-blue-800">
+                            This purchase order is ready for goods receiving.
+                        </p>
+                    </div>
+                @elseif ($purchase->status === 'partially_received')
+                    <div class="mt-4 rounded-lg border border-amber-200 bg-amber-50 p-3">
+                        <p class="text-xs leading-5 text-amber-800">
+                            This purchase order has been partially received.
+                            Outstanding quantities may still be received.
+                        </p>
+                    </div>
+                @elseif ($purchase->status === 'received')
+                    <div class="mt-4 rounded-lg border border-green-200 bg-green-50 p-3">
+                        <p class="text-xs leading-5 text-green-800">
+                            All items in this purchase order have been received.
+                        </p>
+                    </div>
+                @elseif ($purchase->status === 'cancelled')
+                    <div class="mt-4 rounded-lg border border-red-200 bg-red-50 p-3">
+                        <p class="text-xs leading-5 text-red-800">
+                            This purchase order has been cancelled.
+                            Goods receiving is no longer available.
+                        </p>
+                    </div>
+                @endif
 
             </section>
 
         </div>
 
     </div>
+
+    {{-- Confirmation Modal --}}
+    <div
+        x-cloak
+        x-show="confirmationOpen"
+        x-transition.opacity.duration.200ms
+        class="fixed inset-0 z-50 flex items-center justify-center overflow-y-auto p-4"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirmation-modal-title"
+        @click.self="closeConfirmation()"
+    >
+        {{-- Modal Overlay --}}
+        <div
+            class="fixed inset-0 bg-gray-900/50 backdrop-blur-sm"
+            @click="closeConfirmation()"
+        ></div>
+
+        {{-- Modal Content --}}
+        <div
+            x-show="confirmationOpen"
+            x-transition:enter="transition ease-out duration-200"
+            x-transition:enter-start="translate-y-2 scale-95 opacity-0"
+            x-transition:enter-end="translate-y-0 scale-100 opacity-100"
+            x-transition:leave="transition ease-in duration-150"
+            x-transition:leave-start="translate-y-0 scale-100 opacity-100"
+            x-transition:leave-end="translate-y-2 scale-95 opacity-0"
+            class="relative z-10 w-full max-w-md rounded-2xl bg-white p-6 shadow-2xl"
+            @click.stop
+        >
+
+            {{-- Ordered Icon --}}
+            <div
+                x-show="confirmationAction === 'ordered'"
+                class="flex h-12 w-12 items-center justify-center rounded-full bg-indigo-100"
+            >
+                <svg
+                    class="h-6 w-6 text-indigo-600"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M9 12l2 2 4-4m5-2.5A11.05 11.05 0 0112 3a11.05 11.05 0 01-8 4.5c-.5 2.5-.2 5.1.9 7.3A11 11 0 0012 21a11 11 0 007.1-6.2c1.1-2.2 1.4-4.8.9-7.3z"
+                    />
+                </svg>
+            </div>
+
+            {{-- Cancel Icon --}}
+            <div
+                x-show="confirmationAction === 'cancel'"
+                class="flex h-12 w-12 items-center justify-center rounded-full bg-red-100"
+            >
+                <svg
+                    class="h-6 w-6 text-red-600"
+                    fill="none"
+                    stroke="currentColor"
+                    viewBox="0 0 24 24"
+                >
+                    <path
+                        stroke-linecap="round"
+                        stroke-linejoin="round"
+                        stroke-width="2"
+                        d="M6 18L18 6M6 6l12 12"
+                    />
+                </svg>
+            </div>
+
+            {{-- Modal Heading --}}
+            <h3
+                id="confirmation-modal-title"
+                class="mt-5 text-lg font-semibold text-gray-900"
+                x-text="confirmationAction === 'ordered'
+                    ? 'Mark Purchase Order as Ordered?'
+                    : 'Cancel Purchase Order?'"
+            ></h3>
+
+            {{-- Modal Description --}}
+            <p
+                class="mt-2 text-sm leading-6 text-gray-500"
+                x-show="confirmationAction === 'ordered'"
+            >
+                This purchase order will be marked as ordered, indicating
+                that it has been sent to the supplier. You can no longer
+                edit its items after this action.
+            </p>
+
+            <p
+                class="mt-2 text-sm leading-6 text-gray-500"
+                x-show="confirmationAction === 'cancel'"
+            >
+                Are you sure you want to cancel this purchase order?
+                This action cannot be undone. Purchase orders with
+                recorded goods receipts cannot be cancelled.
+            </p>
+
+            {{-- Purchase Order Reference --}}
+            <div class="mt-4 rounded-lg bg-gray-50 px-4 py-3">
+                <p class="text-xs font-medium text-gray-500">
+                    Purchase Order Number
+                </p>
+
+                <p class="mt-1 text-sm font-semibold text-gray-900">
+                    {{ $purchase->purchase_number }}
+                </p>
+            </div>
+
+            {{-- Modal Actions --}}
+            <div class="mt-6 flex flex-col-reverse gap-3 sm:flex-row sm:justify-end">
+
+                <button
+                    type="button"
+                    @click="closeConfirmation()"
+                    class="inline-flex items-center justify-center rounded-lg border border-gray-300 bg-white px-4 py-2.5 text-sm font-medium text-gray-700 transition hover:bg-gray-50"
+                >
+                    Keep Purchase Order
+                </button>
+
+                {{-- Confirm Ordered --}}
+                <button
+                    type="button"
+                    x-show="confirmationAction === 'ordered'"
+                    wire:click="markAsOrdered"
+                    wire:loading.attr="disabled"
+                    wire:target="markAsOrdered"
+                    @click="closeConfirmation()"
+                    class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    <span wire:loading.remove wire:target="markAsOrdered">
+                        Yes, Mark as Ordered
+                    </span>
+
+                    <span wire:loading wire:target="markAsOrdered">
+                        Processing...
+                    </span>
+                </button>
+
+                {{-- Confirm Cancellation --}}
+                <button
+                    type="button"
+                    x-show="confirmationAction === 'cancel'"
+                    wire:click="cancelPurchaseOrder"
+                    wire:loading.attr="disabled"
+                    wire:target="cancelPurchaseOrder"
+                    @click="closeConfirmation()"
+                    class="inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    <span wire:loading.remove wire:target="cancelPurchaseOrder">
+                        Yes, Cancel Purchase Order
+                    </span>
+
+                    <span wire:loading wire:target="cancelPurchaseOrder">
+                        Processing...
+                    </span>
+                </button>
+
+            </div>
+
+        </div>
+    </div>
+
 </div>
