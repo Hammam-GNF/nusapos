@@ -37,6 +37,9 @@ Route::middleware([
 
     Volt::route('units', 'pages.catalog.units.index')
         ->name('units.index');
+
+    Volt::route('products', 'pages.catalog.products.index')
+        ->name('products.index');
 });
 
 Route::view('profile', 'profile')
