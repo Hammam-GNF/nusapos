@@ -98,6 +98,61 @@ new #[Layout('layouts.app')] class extends Component
         ];
     }
 
+    protected function messages(): array
+    {
+        return [
+            'supplier_id.required' => 'Silakan pilih supplier terlebih dahulu.',
+            'supplier_id.integer' => 'Supplier yang dipilih tidak valid.',
+            'supplier_id.exists' => 'Supplier tidak ditemukan atau sudah tidak aktif.',
+
+            'purchase_date.required' => 'Tanggal pembelian wajib diisi.',
+            'purchase_date.date_format' => 'Format tanggal pembelian tidak valid.',
+
+            'notes.string' => 'Catatan harus berupa teks.',
+            'notes.max' => 'Catatan maksimal 5.000 karakter.',
+
+            'discount_amount.required' => 'Diskon wajib diisi. Masukkan 0 jika tidak ada diskon.',
+            'discount_amount.integer' => 'Diskon harus berupa angka bulat.',
+            'discount_amount.min' => 'Diskon tidak boleh kurang dari 0.',
+            'discount_amount.max' => 'Nilai diskon terlalu besar.',
+
+            'items.required' => 'Minimal harus ada satu produk dalam Purchase Order.',
+            'items.array' => 'Format daftar produk tidak valid.',
+            'items.min' => 'Minimal harus ada satu produk dalam Purchase Order.',
+            'items.max' => 'Maksimal 50 produk dapat dimasukkan dalam satu Purchase Order.',
+
+            'items.*.product_id.required' => 'Silakan pilih produk.',
+            'items.*.product_id.integer' => 'Produk yang dipilih tidak valid.',
+            'items.*.product_id.distinct' => 'Produk yang sama tidak boleh dimasukkan lebih dari satu kali.',
+            'items.*.product_id.exists' => 'Produk tidak ditemukan atau sudah tidak aktif.',
+
+            'items.*.quantity.required' => 'Kuantitas produk wajib diisi.',
+            'items.*.quantity.numeric' => 'Kuantitas harus berupa angka.',
+            'items.*.quantity.gt' => 'Kuantitas harus lebih besar dari 0.',
+            'items.*.quantity.max' => 'Kuantitas terlalu besar.',
+            'items.*.quantity.decimal' => 'Kuantitas maksimal menggunakan tiga angka di belakang koma.',
+
+            'items.*.unit_cost.required' => 'Harga beli wajib diisi.',
+            'items.*.unit_cost.integer' => 'Harga beli harus berupa angka bulat.',
+            'items.*.unit_cost.min' => 'Harga beli tidak boleh kurang dari 0.',
+            'items.*.unit_cost.max' => 'Harga beli terlalu besar.',
+        ];
+    }
+
+    protected function validationAttributes(): array
+    {
+        return [
+            'supplier_id' => 'supplier',
+            'purchase_date' => 'tanggal pembelian',
+            'notes' => 'catatan',
+            'discount_amount' => 'diskon',
+            'items' => 'daftar produk',
+            'items.*.product_id' => 'produk',
+            'items.*.quantity' => 'kuantitas',
+            'items.*.unit_cost' => 'harga beli',
+        ];
+    }
+
     /**
      * Add a new product row.
      */
@@ -134,6 +189,96 @@ new #[Layout('layouts.app')] class extends Component
         unset($this->items[$index]);
 
         $this->items = array_values($this->items);
+
+        $this->resetValidation();
+    }
+
+    /**
+     * Adjust product quantity.
+     */
+    public function adjustQuantity(int $index, int $direction): void
+    {
+        Gate::authorize('manage-procurement');
+
+        if (! array_key_exists($index, $this->items)) {
+            return;
+        }
+
+        if (! in_array($direction, [-1, 1], true)) {
+            return;
+        }
+
+        $current = $this->items[$index]['quantity'] ?? '0';
+
+        if (! is_numeric($current)) {
+            $current = '0';
+        }
+
+        $quantityMilli = (int) round((float) $current * 1000);
+        $quantityMilli += $direction * 1000;
+
+        $quantityMilli = max(0, min(1000000000, $quantityMilli));
+
+        $this->items[$index]['quantity'] = rtrim(
+            rtrim(number_format($quantityMilli / 1000, 3, '.', ''), '0'),
+            '.'
+        );
+
+        $this->resetValidation();
+    }
+
+    /**
+     * Adjust product unit cost.
+     */
+    public function adjustUnitCost(int $index, int $direction): void
+    {
+        Gate::authorize('manage-procurement');
+
+        if (! array_key_exists($index, $this->items)) {
+            return;
+        }
+
+        if (! in_array($direction, [-1, 1], true)) {
+            return;
+        }
+
+        $current = $this->items[$index]['unit_cost'] ?? '0';
+
+        if (! is_numeric($current)) {
+            $current = '0';
+        }
+
+        $unitCost = (int) $current;
+        $unitCost += $direction * 1000;
+
+        $unitCost = max(0, min(1000000000, $unitCost));
+
+        $this->items[$index]['unit_cost'] = (string) $unitCost;
+
+        $this->resetValidation();
+    }
+
+    /**
+     * Adjust purchase discount.
+     */
+    public function adjustDiscount(int $direction): void
+    {
+        Gate::authorize('manage-procurement');
+
+        if (! in_array($direction, [-1, 1], true)) {
+            return;
+        }
+
+        $current = is_numeric($this->discount_amount)
+            ? (int) $this->discount_amount
+            : 0;
+
+        $discount = $current + ($direction * 1000);
+
+        $this->discount_amount = (string) max(
+            0,
+            min(9000000000000000000, $discount)
+        );
 
         $this->resetValidation();
     }
@@ -592,15 +737,37 @@ new #[Layout('layouts.app')] class extends Component
                                 Quantity <span class="text-red-500">*</span>
                             </label>
 
-                            <input
-                                wire:model.blur="items.{{ $index }}.quantity"
-                                id="quantity-{{ $index }}"
-                                type="number"
-                                min="0.001"
-                                max="1000000"
-                                step="0.001"
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            >
+                                <div class="mt-1 flex items-stretch gap-2">
+                                    <button
+                                        type="button"
+                                        wire:click="adjustQuantity({{ $index }}, -1)"
+                                        class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
+                                        aria-label="Kurangi quantity"
+                                    >
+                                        -
+                                    </button>
+
+                                    <input
+                                        wire:model.blur="items.{{ $index }}.quantity"
+                                        id="quantity-{{ $index }}"
+                                        type="number"
+                                        min="0.001"
+                                        max="1000000"
+                                        step="any"
+                                        onwheel="this.blur()"
+                                        placeholder="Contoh: 1 atau 1.5"
+                                        class="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none block min-w-0 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    >
+
+                                    <button
+                                        type="button"
+                                        wire:click="adjustQuantity({{ $index }}, 1)"
+                                        class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
+                                        aria-label="Tambah quantity"
+                                    >
+                                        +
+                                    </button>
+                                </div>
 
                             <x-input-error
                                 :messages="$errors->get('items.'.$index.'.quantity')"
@@ -617,15 +784,35 @@ new #[Layout('layouts.app')] class extends Component
                                 Unit Cost (Rp) <span class="text-red-500">*</span>
                             </label>
 
-                            <input
-                                wire:model.blur="items.{{ $index }}.unit_cost"
-                                id="unit-cost-{{ $index }}"
-                                type="number"
-                                min="0"
-                                max="1000000000"
-                                step="1"
-                                class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                            >
+                                <div class="mt-1 flex items-stretch gap-2">
+                                    <button
+                                        type="button"
+                                        wire:click="adjustUnitCost({{ $index }}, -1)"
+                                        class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
+                                        aria-label="Kurangi harga beli"
+                                    >
+                                        −
+                                    </button>
+
+                                    <input
+                                        wire:model.blur="items.{{ $index }}.unit_cost"
+                                        id="unit-cost-{{ $index }}"
+                                        type="number"
+                                        min="0"
+                                        max="1000000000"
+                                        step="1"
+                                        class="block min-w-0 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    >
+
+                                    <button
+                                        type="button"
+                                        wire:click="adjustUnitCost({{ $index }}, 1)"
+                                        class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
+                                        aria-label="Tambah harga beli"
+                                    >
+                                        +
+                                    </button>
+                                </div>
 
                             <x-input-error
                                 :messages="$errors->get('items.'.$index.'.unit_cost')"
@@ -679,14 +866,35 @@ new #[Layout('layouts.app')] class extends Component
                     Discount (Rp)
                 </label>
 
-                <input
-                    wire:model.blur="discount_amount"
-                    id="discount_amount"
-                    type="number"
-                    min="0"
-                    step="1"
-                    class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                >
+                    <div class="mt-1 flex items-stretch gap-2">
+                        <button
+                            type="button"
+                            wire:click="adjustDiscount(-1)"
+                            class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
+                            aria-label="Kurangi diskon"
+                        >
+                            -
+                        </button>
+
+                        <input
+                            wire:model.blur="discount_amount"
+                            id="discount_amount"
+                            type="number"
+                            min="0"
+                            max="9000000000000000000"
+                            step="1"
+                            class="block min-w-0 w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                        >
+
+                        <button
+                            type="button"
+                            wire:click="adjustDiscount(1)"
+                            class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
+                            aria-label="Tambah diskon"
+                        >
+                            +
+                        </button>
+                    </div>
 
                 <x-input-error
                     :messages="$errors->get('discount_amount')"
