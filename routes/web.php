@@ -31,6 +31,9 @@ Route::middleware([
 ])->prefix('catalog')->name('catalog.')->group(function () {
     Volt::route('categories', 'pages.catalog.categories.index')
         ->name('categories.index');
+
+    Volt::route('brands', 'pages.catalog.brands.index')
+        ->name('brands.index');
 });
 
 Route::view('profile', 'profile')

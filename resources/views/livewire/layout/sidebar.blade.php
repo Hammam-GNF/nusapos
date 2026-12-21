@@ -91,6 +91,28 @@ new class extends Component
 
                     <span>Categories</span>
                 </a>
+
+                <a
+                    href="{{ route('catalog.brands.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('catalog.brands.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('catalog.brands.*'),
+                    ])
+                >
+                    <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M7 7h10l2 5-7 7-7-7 2-5ZM7 7l5 5 5-5"
+                        />
+                    </svg>
+
+                    <span>Brands</span>
+                </a>
             </div>
         @endcan
     </nav>
