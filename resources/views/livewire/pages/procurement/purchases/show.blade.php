@@ -147,9 +147,23 @@ new #[Layout('layouts.app')] class extends Component {
             </p>
         </div>
 
-        <span class="inline-flex w-fit items-center rounded-full px-3 py-1 text-sm font-medium {{ $this->statusClasses }}">
-            {{ $this->statusLabel }}
-        </span>
+        <div class="flex flex-wrap items-center gap-3">
+
+            @if ($purchase->status === 'draft')
+                <a
+                    href="{{ route('procurement.purchases.edit', $purchase->id) }}"
+                    wire:navigate
+                    class="inline-flex items-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
+                >
+                    Edit Purchase Order
+                </a>
+            @endif
+
+            <span class="inline-flex w-fit items-center rounded-full px-3 py-1 text-sm font-medium {{ $this->statusClasses }}">
+                {{ $this->statusLabel }}
+            </span>
+
+        </div>
 
     </div>
 

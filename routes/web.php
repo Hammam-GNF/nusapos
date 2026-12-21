@@ -57,6 +57,9 @@ Route::middleware([
     Volt::route('purchases/create', 'pages.procurement.purchases.create')
         ->name('purchases.create');
 
+    Volt::route('purchases/{purchase}/edit', 'pages.procurement.purchases.edit')
+        ->name('purchases.edit');
+
     Volt::route('purchases/{purchase}', 'pages.procurement.purchases.show')
         ->name('purchases.show');
 });

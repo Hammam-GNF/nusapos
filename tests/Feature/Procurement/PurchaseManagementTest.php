@@ -67,6 +67,40 @@ class PurchaseManagementTest extends TestCase
         ], $attributes));
     }
 
+    private function createPurchaseWithItem(
+        Store $store,
+        User $user,
+        array $purchaseAttributes = [],
+        array $itemAttributes = [],
+    ): array {
+        $purchase = $this->createPurchase(
+            $store,
+            $user,
+            $purchaseAttributes,
+        );
+
+        $product = Product::factory()->create([
+            'name' => 'Produk Awal',
+            'sku' => 'SKU-AWAL-001',
+            'purchase_price' => 8000,
+            'is_active' => true,
+        ]);
+
+        $purchase->items()->create([
+            'product_id' => $product->id,
+            'product_name' => $product->name,
+            'sku' => $product->sku,
+            'unit_name' => $product->unit->name,
+            'unit_abbreviation' => $product->unit->abbreviation,
+            'quantity' => 2,
+            'unit_cost' => 8000,
+            'subtotal' => 16000,
+            ...$itemAttributes,
+        ]);
+
+        return [$purchase, $product];
+    }
+
     public function test_owner_can_access_purchase_list(): void
     {
         $store = $this->createStore();
@@ -873,6 +907,519 @@ class PurchaseManagementTest extends TestCase
         $this->assertDatabaseHas('purchases', [
             'id' => $purchase->id,
             'status' => 'cancelled',
+        ]);
+    }
+
+    public function test_owner_can_access_draft_purchase_edit_page(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $purchase = $this->createPurchase($store, $owner);
+
+        $response = $this->actingAs($owner)
+            ->get(route('procurement.purchases.edit', $purchase->id));
+
+        $response->assertOk();
+        $response->assertSee('Edit Purchase Order');
+    }
+
+    public function test_admin_can_access_draft_purchase_edit_page(): void
+    {
+        $store = $this->createStore();
+        $admin = $this->createUserWithRole('admin', $store);
+
+        $purchase = $this->createPurchase($store, $admin);
+
+        $response = $this->actingAs($admin)
+            ->get(route('procurement.purchases.edit', $purchase->id));
+
+        $response->assertOk();
+    }
+
+    public function test_cashier_cannot_access_purchase_edit_page(): void
+    {
+        $store = $this->createStore();
+        $cashier = $this->createUserWithRole('cashier', $store);
+
+        $purchase = $this->createPurchase($store, $cashier);
+
+        $response = $this->actingAs($cashier)
+            ->get(route('procurement.purchases.edit', $purchase->id));
+
+        $response->assertForbidden();
+    }
+
+    public function test_guest_cannot_access_purchase_edit_page(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $purchase = $this->createPurchase($store, $owner);
+
+        $response = $this->get(
+            route('procurement.purchases.edit', $purchase->id)
+        );
+
+        $response->assertRedirect(route('login'));
+    }
+
+    public function test_user_cannot_access_purchase_edit_page_from_another_store(): void
+    {
+        $storeA = $this->createStore('Toko A', 'TOKO-A');
+        $storeB = $this->createStore('Toko B', 'TOKO-B');
+
+        $ownerA = $this->createUserWithRole('owner', $storeA);
+        $ownerB = $this->createUserWithRole('owner', $storeB);
+
+        $purchase = $this->createPurchase($storeB, $ownerB);
+
+        $response = $this->actingAs($ownerA)
+            ->get(route('procurement.purchases.edit', $purchase->id));
+
+        $response->assertNotFound();
+    }
+
+    public function test_non_draft_purchase_cannot_access_edit_page(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $purchase = $this->createPurchase($store, $owner, [
+            'status' => 'ordered',
+        ]);
+
+        $response = $this->actingAs($owner)
+            ->get(route('procurement.purchases.edit', $purchase->id));
+
+        $response->assertForbidden();
+    }
+
+    public function test_owner_can_update_draft_purchase_order(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        [$purchase, $oldProduct] = $this->createPurchaseWithItem(
+            $store,
+            $owner,
+        );
+
+        $supplier = Supplier::factory()->create([
+            'name' => 'PT Supplier Baru',
+            'is_active' => true,
+        ]);
+
+        $newProduct = Product::factory()->create([
+            'name' => 'Produk Baru',
+            'sku' => 'SKU-BARU-001',
+            'purchase_price' => 12000,
+            'is_active' => true,
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.edit', [
+            'purchase' => $purchase,
+        ])
+            ->set('supplier_id', (string) $supplier->id)
+            ->set('purchase_date', '2026-12-22')
+            ->set('notes', 'Catatan pembelian diperbarui')
+            ->set('discount_amount', '2000')
+            ->set('items', [
+                [
+                    'product_id' => (string) $newProduct->id,
+                    'quantity' => '3',
+                    'unit_cost' => '12000',
+                ],
+            ])
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'supplier_id' => $supplier->id,
+            'purchase_date' => '2026-12-22 00:00:00',
+            'notes' => 'Catatan pembelian diperbarui',
+            'status' => 'draft',
+            'subtotal' => 36000,
+            'discount_amount' => 2000,
+            'total_amount' => 34000,
+        ]);
+
+        $this->assertDatabaseMissing('purchase_items', [
+            'purchase_id' => $purchase->id,
+            'product_id' => $oldProduct->id,
+        ]);
+
+        $this->assertDatabaseHas('purchase_items', [
+            'purchase_id' => $purchase->id,
+            'product_id' => $newProduct->id,
+            'product_name' => 'Produk Baru',
+            'sku' => 'SKU-BARU-001',
+            'quantity' => 3,
+            'unit_cost' => 12000,
+            'subtotal' => 36000,
+        ]);
+    }
+
+    public function test_admin_can_update_draft_purchase_order(): void
+    {
+        $store = $this->createStore();
+        $admin = $this->createUserWithRole('admin', $store);
+
+        [$purchase] = $this->createPurchaseWithItem(
+            $store,
+            $admin,
+        );
+
+        $supplier = Supplier::factory()->create();
+
+        $product = Product::factory()->create([
+            'purchase_price' => 9000,
+        ]);
+
+        $this->actingAs($admin);
+
+        Volt::test('pages.procurement.purchases.edit', [
+            'purchase' => $purchase,
+        ])
+            ->set('supplier_id', (string) $supplier->id)
+            ->set('items', [
+                [
+                    'product_id' => (string) $product->id,
+                    'quantity' => '2',
+                    'unit_cost' => '9000',
+                ],
+            ])
+            ->call('save')
+            ->assertHasNoErrors()
+            ->assertRedirect();
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'supplier_id' => $supplier->id,
+            'subtotal' => 18000,
+            'total_amount' => 18000,
+        ]);
+    }
+
+    public function test_purchase_identity_remains_unchanged_after_edit(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $purchase = $this->createPurchase($store, $owner, [
+            'purchase_number' => 'PO-IDENTITY-001',
+        ]);
+
+        $supplier = Supplier::factory()->create();
+        $product = Product::factory()->create();
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.edit', [
+            'purchase' => $purchase,
+        ])
+            ->set('supplier_id', (string) $supplier->id)
+            ->set('items', [
+                [
+                    'product_id' => (string) $product->id,
+                    'quantity' => '1',
+                    'unit_cost' => '8000',
+                ],
+            ])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'purchase_number' => 'PO-IDENTITY-001',
+            'store_id' => $store->id,
+            'user_id' => $owner->id,
+        ]);
+    }
+
+    public function test_inactive_supplier_cannot_be_used_when_updating_purchase_order(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        [$purchase] = $this->createPurchaseWithItem(
+            $store,
+            $owner,
+        );
+
+        $inactiveSupplier = Supplier::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.edit', [
+            'purchase' => $purchase,
+        ])
+            ->set('supplier_id', (string) $inactiveSupplier->id)
+            ->call('save')
+            ->assertHasErrors(['supplier_id']);
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'status' => 'draft',
+        ]);
+    }
+
+    public function test_inactive_product_cannot_be_used_when_updating_purchase_order(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        [$purchase] = $this->createPurchaseWithItem(
+            $store,
+            $owner,
+        );
+
+        $inactiveProduct = Product::factory()->create([
+            'is_active' => false,
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.edit', [
+            'purchase' => $purchase,
+        ])
+            ->set('items', [
+                [
+                    'product_id' => (string) $inactiveProduct->id,
+                    'quantity' => '1',
+                    'unit_cost' => '8000',
+                ],
+            ])
+            ->call('save')
+            ->assertHasErrors(['items.0.product_id']);
+    }
+
+    public function test_duplicate_products_are_rejected_when_updating_purchase_order(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        [$purchase] = $this->createPurchaseWithItem(
+            $store,
+            $owner,
+        );
+
+        $product = Product::factory()->create();
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.edit', [
+            'purchase' => $purchase,
+        ])
+            ->set('items', [
+                [
+                    'product_id' => (string) $product->id,
+                    'quantity' => '1',
+                    'unit_cost' => '8000',
+                ],
+                [
+                    'product_id' => (string) $product->id,
+                    'quantity' => '2',
+                    'unit_cost' => '8000',
+                ],
+            ])
+            ->call('save')
+            ->assertHasErrors(['items.1.product_id']);
+    }
+
+    public function test_discount_cannot_exceed_subtotal_when_updating_purchase_order(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        [$purchase] = $this->createPurchaseWithItem(
+            $store,
+            $owner,
+        );
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.edit', [
+            'purchase' => $purchase,
+        ])
+            ->set('discount_amount', '999999')
+            ->call('save')
+            ->assertHasErrors(['discount_amount']);
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'subtotal' => 100000,
+        ]);
+    }
+
+    public function test_purchase_order_requires_at_least_one_item_when_updating(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        [$purchase] = $this->createPurchaseWithItem(
+            $store,
+            $owner,
+        );
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.edit', [
+            'purchase' => $purchase,
+        ])
+            ->set('items', [])
+            ->call('save')
+            ->assertHasErrors(['items']);
+
+        $this->assertDatabaseCount('purchase_items', 1);
+    }
+
+    public function test_purchase_order_cannot_have_more_than_fifty_items_when_updating(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        [$purchase] = $this->createPurchaseWithItem(
+            $store,
+            $owner,
+        );
+
+        $items = [];
+
+        for ($index = 1; $index <= 51; $index++) {
+            $product = Product::factory()->create();
+
+            $items[] = [
+                'product_id' => (string) $product->id,
+                'quantity' => '1',
+                'unit_cost' => '8000',
+            ];
+        }
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.edit', [
+            'purchase' => $purchase,
+        ])
+            ->set('items', $items)
+            ->call('save')
+            ->assertHasErrors(['items']);
+
+        $this->assertDatabaseCount('purchase_items', 1);
+    }
+
+    public function test_purchase_order_with_goods_receipt_cannot_be_updated(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        [$purchase] = $this->createPurchaseWithItem(
+            $store,
+            $owner,
+        );
+
+        GoodsReceipt::factory()->create([
+            'purchase_id' => $purchase->id,
+            'user_id' => $owner->id,
+        ]);
+
+        $supplier = Supplier::factory()->create();
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.edit', [
+            'purchase' => $purchase,
+        ])
+            ->set('supplier_id', (string) $supplier->id)
+            ->call('save')
+            ->assertHasErrors(['purchase']);
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'status' => 'draft',
+        ]);
+    }
+
+    public function test_purchase_cannot_be_updated_if_status_changes_after_edit_page_is_opened(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        [$purchase] = $this->createPurchaseWithItem(
+            $store,
+            $owner,
+        );
+
+        $supplier = Supplier::factory()->create();
+
+        $this->actingAs($owner);
+
+        $component = Volt::test('pages.procurement.purchases.edit', [
+            'purchase' => $purchase,
+        ]);
+
+        Purchase::query()
+            ->whereKey($purchase->id)
+            ->update([
+                'status' => 'ordered',
+            ]);
+
+        $component
+            ->set('supplier_id', (string) $supplier->id)
+            ->call('save')
+            ->assertHasErrors(['purchase']);
+
+        $this->assertDatabaseHas('purchases', [
+            'id' => $purchase->id,
+            'status' => 'ordered',
+        ]);
+    }
+
+    public function test_purchase_edit_does_not_change_product_master_purchase_price(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        [$purchase] = $this->createPurchaseWithItem(
+            $store,
+            $owner,
+        );
+
+        $product = Product::factory()->create([
+            'purchase_price' => 8000,
+        ]);
+
+        $this->actingAs($owner);
+
+        Volt::test('pages.procurement.purchases.edit', [
+            'purchase' => $purchase,
+        ])
+            ->set('items', [
+                [
+                    'product_id' => (string) $product->id,
+                    'quantity' => '2',
+                    'unit_cost' => '12000',
+                ],
+            ])
+            ->call('save')
+            ->assertHasNoErrors();
+
+        $this->assertDatabaseHas('products', [
+            'id' => $product->id,
+            'purchase_price' => 8000,
+        ]);
+
+        $this->assertDatabaseHas('purchase_items', [
+            'purchase_id' => $purchase->id,
+            'product_id' => $product->id,
+            'unit_cost' => 12000,
+            'subtotal' => 24000,
         ]);
     }
 }
