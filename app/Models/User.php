@@ -80,4 +80,13 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(GoodsReceipt::class);
     }
+
+    /**
+     * Get stock movements recorded by this user.
+     */
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
 }
