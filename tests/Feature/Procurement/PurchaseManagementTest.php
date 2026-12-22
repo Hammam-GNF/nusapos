@@ -408,7 +408,7 @@ class PurchaseManagementTest extends TestCase
             ->firstOrFail();
 
         $this->assertStringStartsWith(
-            'PO-20261222-',
+            'PO-'.now()->format('Ymd').'-',
             $purchase->purchase_number
         );
 
