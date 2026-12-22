@@ -295,7 +295,7 @@ class GoodsReceiptCreationTest extends TestCase
             ->firstOrFail();
 
         $this->assertStringStartsWith(
-            'GR-20261222-',
+            'GR-'.now()->format('Ymd').'-',
             $goodsReceipt->receipt_number,
         );
 
