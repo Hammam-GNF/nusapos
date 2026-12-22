@@ -34,6 +34,22 @@ class Store extends Model
         return $this->hasMany(Purchase::class);
     }
 
+    /**
+     * Get inventory stocks associated with this store.
+     */
+    public function inventoryStocks(): HasMany
+    {
+        return $this->hasMany(InventoryStock::class);
+    }
+
+    /**
+     * Get stock movements associated with this store.
+     */
+    public function stockMovements(): HasMany
+    {
+        return $this->hasMany(StockMovement::class);
+    }
+
     protected function casts(): array
     {
         return [
