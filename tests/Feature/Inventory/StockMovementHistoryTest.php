@@ -477,7 +477,7 @@ class StockMovementHistoryTest extends TestCase
             ->assertSee('Movement record 03')
             ->assertDontSee('Movement record 02')
             ->assertDontSee('Movement record 01')
-            ->assertSee('pagination.next');
+            ->assertSee('dusk="nextPage.before"', false);
 
         // Second page: records 02 and 01.
         $component
