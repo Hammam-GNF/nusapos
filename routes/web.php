@@ -82,6 +82,9 @@ Route::middleware([
     Volt::route('/', 'pages.inventory.index')
         ->name('index');
 
+    Volt::route('/movements', 'pages.inventory.movements.index')
+        ->name('movements.index');
+
     Route::middleware('can:manage-inventory')->group(function () {
         Volt::route('/adjustments/create', 'pages.inventory.adjustments.create')
             ->name('adjustments.create');

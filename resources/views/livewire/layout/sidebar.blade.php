@@ -266,6 +266,28 @@ new class extends Component
                     <span>Stock Overview</span>
                 </a>
 
+                <a
+                    href="{{ route('inventory.movements.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('inventory.movements.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('inventory.movements.*'),
+                    ])
+                >
+                    <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M3 12h4l3-8 4 16 3-8h4"
+                        />
+                    </svg>
+
+                    <span>Stock Movement History</span>
+                </a>
+
                 @can('manage-inventory')
                     <a
                         href="{{ route('inventory.adjustments.create') }}"
