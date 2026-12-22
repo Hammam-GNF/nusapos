@@ -73,6 +73,19 @@ Route::middleware([
         ->name('goods-receipts.show');
 });
 
+Route::middleware([
+    'auth',
+    'store.setup.complete',
+    'verified',
+    'can:view-inventory',
+])->prefix('inventory')->name('inventory.')->group(function () {
+    Volt::route('/', 'pages.inventory.index')
+        ->name('index');
+
+    Volt::route('/{product}', 'pages.inventory.show')
+        ->name('show');
+});
+
 Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');
