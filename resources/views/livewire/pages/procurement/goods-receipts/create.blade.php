@@ -4,6 +4,7 @@ use App\Models\GoodsReceipt;
 use App\Models\GoodsReceiptItem;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
+use App\Services\Inventory\GoodsReceiptInventoryService;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -520,6 +521,14 @@ new #[Layout('layouts.app')] class extends Component
             foreach ($receiptItems as $receiptItem) {
                 $goodsReceipt->items()->create($receiptItem);
             }
+
+            /*
+             * Process received goods into inventory.
+             *
+             * Inventory updates, stock movements, and the processing marker
+             * are part of the same transaction as goods receipt creation.
+             */
+            app(GoodsReceiptInventoryService::class)->process($goodsReceipt);
 
             /*
              * Determine the new PO status.

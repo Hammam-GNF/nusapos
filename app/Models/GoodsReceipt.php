@@ -50,6 +50,7 @@ class GoodsReceipt extends Model
     {
         return [
             'received_date' => 'date',
+            'inventory_processed_at' => 'datetime',
         ];
     }
 }
