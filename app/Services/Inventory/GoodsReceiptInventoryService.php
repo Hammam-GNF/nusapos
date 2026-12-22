@@ -13,6 +13,8 @@ use RuntimeException;
 
 class GoodsReceiptInventoryService
 {
+    private const MAX_STOCK_QUANTITY = '99999999999.999';
+
     /**
      * Process a goods receipt and update inventory.
      *
@@ -110,6 +112,12 @@ class GoodsReceiptInventoryService
             $stockBefore = (string) $stock->quantity;
             $incomingQuantity = $group['quantity'];
             $stockAfter = bcadd($stockBefore, $incomingQuantity, 3);
+
+            if (bccomp($stockAfter, self::MAX_STOCK_QUANTITY, 3) > 0) {
+                throw new RuntimeException(
+                    'The resulting inventory quantity exceeds the maximum supported value.'
+                );
+            }
 
             $newAverageCost = $this->calculateWeightedAverageCost(
                 stockQuantity: $stockBefore,

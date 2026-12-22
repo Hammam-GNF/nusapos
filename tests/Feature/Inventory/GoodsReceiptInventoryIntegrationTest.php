@@ -652,6 +652,82 @@ class GoodsReceiptInventoryIntegrationTest extends TestCase
         );
     }
 
+    public function test_goods_receipt_rejects_inventory_quantity_exceeding_decimal_capacity(): void
+    {
+        $store = $this->createStore();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $product = Product::factory()->create();
+
+        InventoryStock::query()->create([
+            'store_id' => $store->id,
+            'product_id' => $product->id,
+            'quantity' => '99999999999.000',
+            'average_cost' => 10000,
+        ]);
+
+        [$purchase, $purchaseItem] = $this->createPurchase(
+            $store,
+            $owner,
+            $product,
+            [
+                'quantity' => 1,
+                'unit_cost' => 10000,
+                'subtotal' => 10000,
+            ],
+        );
+
+        $this->actingAs($owner);
+
+        $exceptionWasThrown = false;
+
+        try {
+            Volt::test('pages.procurement.goods-receipts.create', [
+                'purchase' => $purchase,
+            ])
+                ->set('received_date', '2026-12-23')
+                ->set('items', [
+                    [
+                        'purchase_item_id' => (string) $purchaseItem->id,
+                        'quantity' => '1.000',
+                        'unit_cost' => '12000',
+                    ],
+                ])
+                ->call('save');
+        } catch (RuntimeException $exception) {
+            $exceptionWasThrown = true;
+
+            $this->assertSame(
+                'The resulting inventory quantity exceeds the maximum supported value.',
+                $exception->getMessage()
+            );
+        }
+
+        $this->assertTrue(
+            $exceptionWasThrown,
+            'Expected inventory quantity overflow to be rejected.'
+        );
+
+        $stock = InventoryStock::query()
+            ->where('store_id', $store->id)
+            ->where('product_id', $product->id)
+            ->firstOrFail();
+
+        $this->assertSame('99999999999.000', $stock->quantity);
+        $this->assertSame(10000, $stock->average_cost);
+
+        $this->assertDatabaseMissing('goods_receipts', [
+            'purchase_id' => $purchase->id,
+        ]);
+
+        $this->assertDatabaseMissing('stock_movements', [
+            'store_id' => $store->id,
+            'product_id' => $product->id,
+        ]);
+
+        $this->assertSame('ordered', $purchase->fresh()->status);
+    }
+
     public function test_service_rejects_purchase_item_from_another_purchase(): void
     {
         $store = $this->createStore();
