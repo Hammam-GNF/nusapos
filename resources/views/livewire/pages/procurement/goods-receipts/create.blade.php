@@ -5,6 +5,7 @@ use App\Models\GoodsReceiptItem;
 use App\Models\Purchase;
 use App\Models\PurchaseItem;
 use App\Services\Inventory\GoodsReceiptInventoryService;
+use App\Support\NumberFormatter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
@@ -282,36 +283,16 @@ new #[Layout('layouts.app')] class extends Component
 
     private function formatQuantityForDisplay(int $quantityMilli): string
     {
-        $whole = intdiv($quantityMilli, 1000);
-        $fraction = $quantityMilli % 1000;
-
-        if ($fraction === 0) {
-            return (string) $whole;
-        }
-
-        $formattedFraction = rtrim(
-            str_pad((string) $fraction, 3, '0', STR_PAD_LEFT),
-            '0'
+        return NumberFormatter::quantity(
+            $quantityMilli / 1000
         );
-
-        return $whole.','.$formattedFraction;
     }
 
     private function formatQuantityForInput(int $quantityMilli): string
     {
-        $whole = intdiv($quantityMilli, 1000);
-        $fraction = $quantityMilli % 1000;
-
-        if ($fraction === 0) {
-            return (string) $whole;
-        }
-
-        $formattedFraction = rtrim(
-            str_pad((string) $fraction, 3, '0', STR_PAD_LEFT),
-            '0'
+        return NumberFormatter::quantityInput(
+            $quantityMilli / 1000
         );
-
-        return $whole.'.'.$formattedFraction;
     }
 
     /**
