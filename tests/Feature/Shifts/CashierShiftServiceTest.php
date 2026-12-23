@@ -120,6 +120,44 @@ class CashierShiftServiceTest extends TestCase
         $this->assertDatabaseCount('cashier_shifts', 0);
     }
 
+    public function test_maximum_opening_balance_is_accepted(): void
+    {
+        $shift = $this->service->open(
+            $this->cashier,
+            99999999999999
+        );
+
+        $this->assertSame(
+            99999999999999,
+            $shift->opening_balance
+        );
+
+        $this->assertDatabaseHas('cashier_shifts', [
+            'id' => $shift->id,
+            'opening_balance' => 99999999999999,
+            'status' => CashierShift::STATUS_OPEN,
+        ]);
+    }
+
+    public function test_opening_balance_above_maximum_is_rejected(): void
+    {
+        try {
+            $this->service->open(
+                $this->cashier,
+                100000000000000
+            );
+
+            $this->fail('Opening balance above maximum was accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(
+                'opening_balance',
+                $exception->errors()
+            );
+        }
+
+        $this->assertDatabaseCount('cashier_shifts', 0);
+    }
+
     public function test_cashier_cannot_open_two_shifts(): void
     {
         $firstShift = $this->service->open(

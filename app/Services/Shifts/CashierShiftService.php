@@ -33,6 +33,12 @@ class CashierShiftService
             ]);
         }
 
+        if ($openingBalance > 99999999999999) {
+            throw ValidationException::withMessages([
+                'opening_balance' => 'Modal awal tidak boleh melebihi Rp99.999.999.999.999.',
+            ]);
+        }
+
         return DB::transaction(function () use (
             $user,
             $openingBalance,
