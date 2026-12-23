@@ -89,4 +89,11 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(StockMovement::class);
     }
 
+    /**
+     * Get sales created by this user.
+     */
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class);
+    }
 }

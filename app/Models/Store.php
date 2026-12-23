@@ -50,6 +50,14 @@ class Store extends Model
         return $this->hasMany(StockMovement::class);
     }
 
+    /**
+     * Get sales associated with this store.
+     */
+    public function sales(): HasMany
+    {
+        return $this->hasMany(Sale::class);
+    }
+
     protected function casts(): array
     {
         return [
