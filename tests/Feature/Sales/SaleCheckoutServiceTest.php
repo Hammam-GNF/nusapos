@@ -1099,18 +1099,18 @@ class SaleCheckoutServiceTest extends TestCase
         $this->assertNotNull($userShift);
         $this->assertNotNull($otherShift);
 
-        $shiftService->close(
-            $user,
-            $userShift->id,
-            100000,
-        );
-
         $product = $this->createProduct([
             'selling_price' => 10000,
         ]);
 
         $stock = $this->createStock($store, $product);
         $sale = $this->createCart($user, $product, '2');
+
+        $shiftService->close(
+            $user,
+            $userShift->id,
+            100000,
+        );
 
         try {
             $this->checkoutWithCash(

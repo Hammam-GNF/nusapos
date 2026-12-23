@@ -2,6 +2,7 @@
 
 namespace App\Services\Sales;
 
+use App\Models\CashierShift;
 use App\Models\Customer;
 use App\Models\InventoryStock;
 use App\Models\Product;
@@ -10,11 +11,33 @@ use App\Models\SaleItem;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class SaleCartService
 {
+    /**
+     * Ensure the user has an active cashier shift.
+     */
+    private function assertActiveShift(User $user, int $storeId): void
+    {
+        Gate::forUser($user)->authorize('access-pos');
+
+        $shift = CashierShift::query()
+            ->where('user_id', $user->id)
+            ->where('store_id', $storeId)
+            ->where('status', CashierShift::STATUS_OPEN)
+            ->lockForUpdate()
+            ->first();
+
+        if ($shift === null) {
+            throw ValidationException::withMessages([
+                'shift' => 'Buka shift kasir terlebih dahulu sebelum mengubah transaksi.',
+            ]);
+        }
+    }
+
     /**
      * Get the existing active draft or create a new one
      * for the authenticated user's active store.
@@ -88,6 +111,8 @@ class SaleCartService
             $normalizedQuantity
         ) {
             $draft = $this->getOrCreateDraft($user);
+
+            $this->assertActiveShift($user, $draft->store_id);
 
             $sale = Sale::query()
                 ->whereKey($draft->id)
@@ -236,6 +261,11 @@ class SaleCartService
                 ]);
             }
 
+            $this->assertActiveShift(
+                $lockedUser,
+                $lockedUser->store_id
+            );
+
             $sale = Sale::query()
                 ->where('store_id', $lockedUser->store_id)
                 ->where('user_id', $lockedUser->id)
@@ -336,6 +366,11 @@ class SaleCartService
                 ]);
             }
 
+            $this->assertActiveShift(
+                $lockedUser,
+                $lockedUser->store_id
+            );
+
             $sale = Sale::query()
                 ->where('store_id', $lockedUser->store_id)
                 ->where('user_id', $lockedUser->id)
@@ -406,6 +441,11 @@ class SaleCartService
                 ]);
             }
 
+            $this->assertActiveShift(
+                $lockedUser,
+                $lockedUser->store_id
+            );
+
             $sale = Sale::query()
                 ->whereKey($saleId)
                 ->where('store_id', $lockedUser->store_id)
@@ -465,6 +505,11 @@ class SaleCartService
                     'store' => 'You must be assigned to an active store to use POS.',
                 ]);
             }
+
+            $this->assertActiveShift(
+                $lockedUser,
+                $lockedUser->store_id
+            );
 
             $sale = Sale::query()
                 ->whereKey($saleId)

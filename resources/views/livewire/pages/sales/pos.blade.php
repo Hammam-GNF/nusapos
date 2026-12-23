@@ -6,6 +6,7 @@ use App\Models\Product;
 use App\Models\Sale;
 use App\Services\Sales\SaleCartService;
 use App\Services\Sales\SaleCheckoutService;
+use App\Services\Shifts\CashierShiftService;
 use App\Support\NumberFormatter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,8 @@ new #[Layout('layouts.app')] class extends Component
 
     public bool $showCustomerForm = false;
 
+    public string $openingBalance = '';
+
     /**
      * Initialize the active draft for the authenticated cashier.
      */
@@ -64,6 +67,39 @@ new #[Layout('layouts.app')] class extends Component
         $this->paymentMethodId = (string) ($defaultPaymentMethod?->id ?? '');
 
         $this->syncQuantityInputs($sale);
+    }
+
+    /**
+     * Open a cashier shift with an initial cash balance.
+     */
+    public function openShift(
+        CashierShiftService $shiftService
+    ): void {
+        Gate::authorize('access-pos');
+
+        $this->openingBalance = trim($this->openingBalance);
+
+        if (! preg_match('/^\d{1,14}$/D', $this->openingBalance)) {
+            $this->addError(
+                'openingBalance',
+                'Modal awal wajib berupa angka Rupiah tanpa desimal.'
+            );
+
+            return;
+        }
+
+        $shiftService->open(
+            auth()->user(),
+            (int) $this->openingBalance
+        );
+
+        $this->reset('openingBalance');
+        $this->resetValidation();
+
+        session()->flash(
+            'shift-success',
+            'Shift berhasil dibuka.'
+        );
     }
 
     /**
@@ -551,6 +587,8 @@ new #[Layout('layouts.app')] class extends Component
 
         return [
             'sale' => $sale,
+            'activeShift' => app(CashierShiftService::class)
+                ->getActiveShift(auth()->user()),
             'products' => $this->productQuery()->paginate(12),
             'customers' => $customers,
             'paymentMethods' => $paymentMethods,
@@ -571,6 +609,114 @@ new #[Layout('layouts.app')] class extends Component
             Select products, manage the cart, and process payments.
         </p>
     </div>
+
+    {{-- Cashier Shift --}}
+    <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
+        <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+            <div>
+                <h3 class="text-lg font-semibold text-gray-900">
+                    Cash Register Shift
+                </h3>
+
+                <p class="mt-1 text-sm text-gray-500">
+                    Manage your cashier shift before processing transactions.
+                </p>
+            </div>
+
+            @if ($activeShift)
+                <span class="inline-flex self-start rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">
+                    Shift Open
+                </span>
+            @else
+                <span class="inline-flex self-start rounded-full bg-amber-100 px-3 py-1 text-xs font-medium text-amber-700">
+                    Shift Closed
+                </span>
+            @endif
+        </div>
+
+        @if (session('shift-success'))
+            <div
+                role="status"
+                class="mt-4 rounded-lg border border-green-200 bg-green-50 p-3 text-sm text-green-700"
+            >
+                {{ session('shift-success') }}
+            </div>
+        @endif
+
+        @if ($activeShift)
+            <div class="mt-4 grid gap-4 rounded-lg bg-gray-50 p-4 sm:grid-cols-2">
+                <div>
+                    <p class="text-xs font-medium text-gray-500">
+                        Opened At
+                    </p>
+
+                    <p class="mt-1 text-sm font-semibold text-gray-900">
+                        {{ $activeShift->opened_at->format('d M Y, H:i') }}
+                    </p>
+                </div>
+
+                <div>
+                    <p class="text-xs font-medium text-gray-500">
+                        Opening Balance
+                    </p>
+
+                    <p class="mt-1 text-sm font-semibold text-gray-900">
+                        Rp {{ number_format($activeShift->opening_balance, 0, ',', '.') }}
+                    </p>
+                </div>
+            </div>
+        @else
+            <form
+                wire:submit="openShift"
+                class="mt-4 space-y-4"
+            >
+                <div>
+                    <label
+                        for="shift-opening-balance"
+                        class="mb-1 block text-sm font-medium text-gray-700"
+                    >
+                        Opening Balance (Rp)
+                    </label>
+
+                    <input
+                        wire:model="openingBalance"
+                        id="shift-opening-balance"
+                        type="number"
+                        min="0"
+                        max="99999999999999"
+                        step="1"
+                        inputmode="numeric"
+                        placeholder="Enter initial cash balance"
+                        required
+                        class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:max-w-sm"
+                    >
+
+                    @error('openingBalance')
+                        <p class="mt-1 text-xs text-red-600">
+                            {{ $message }}
+                        </p>
+                    @enderror
+                </div>
+
+                <button
+                    type="submit"
+                    wire:loading.attr="disabled"
+                    wire:target="openShift"
+                    class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    <span wire:loading.remove wire:target="openShift">
+                        Open Shift
+                    </span>
+
+                    <span wire:loading wire:target="openShift">
+                        Opening...
+                    </span>
+                </button>
+            </form>
+        @endif
+    </div>
+
+    @if ($activeShift)
 
     {{-- Transaction Information --}}
     <div class="flex flex-col gap-3 rounded-xl border border-gray-200 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
@@ -1337,6 +1483,8 @@ new #[Layout('layouts.app')] class extends Component
             </section>
 
         </div>
+    @endif
+
     @endif
 
 </div>

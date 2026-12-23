@@ -2,13 +2,16 @@
 
 namespace Tests\Feature\Sales;
 
+use App\Models\CashierShift;
 use App\Models\Customer;
 use App\Models\InventoryStock;
 use App\Models\Product;
+use App\Models\Role;
 use App\Models\Sale;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Sales\SaleCartService;
+use App\Services\Shifts\CashierShiftService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
@@ -26,11 +29,25 @@ class SaleCartServiceTest extends TestCase
         ], $attributes));
     }
 
-    private function createUser(Store $store): User
-    {
-        return User::factory()->create([
+    private function createUser(
+        Store $store,
+        bool $openShift = true
+    ): User {
+        $role = Role::query()->firstOrCreate(
+            ['slug' => 'cashier'],
+            ['name' => 'Cashier']
+        );
+
+        $user = User::factory()->create([
             'store_id' => $store->id,
+            'role_id' => $role->id,
         ]);
+
+        if ($openShift) {
+            app(CashierShiftService::class)->open($user, 0);
+        }
+
+        return $user;
     }
 
     private function createProduct(array $attributes = []): Product
@@ -152,7 +169,7 @@ class SaleCartServiceTest extends TestCase
             'is_active' => false,
         ]);
 
-        $user = $this->createUser($store);
+        $user = $this->createUser($store, false);
 
         $service = app(SaleCartService::class);
 
@@ -963,5 +980,110 @@ class SaleCartServiceTest extends TestCase
             'customer_id' => null,
             'status' => Sale::STATUS_COMPLETED,
         ]);
+    }
+
+    public function test_it_rejects_cart_mutations_without_active_shift(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+
+        $product = $this->createProduct([
+            'selling_price' => 10000,
+        ]);
+
+        $this->createStock($store, $product, '10.000');
+
+        $service = app(SaleCartService::class);
+
+        $item = $service->addItem($user, $product->id, '2');
+        $saleId = $item->sale_id;
+
+        $shift = CashierShift::query()
+            ->where('user_id', $user->id)
+            ->where('status', CashierShift::STATUS_OPEN)
+            ->firstOrFail();
+
+        app(CashierShiftService::class)->close(
+            $user,
+            $shift->id,
+            0
+        );
+
+        $operations = [
+            'add_item' => fn () => $service->addItem(
+                $user,
+                $product->id,
+                '1'
+            ),
+
+            'update_item' => fn () => $service->updateItem(
+                $user,
+                $item->id,
+                '3'
+            ),
+
+            'remove_item' => fn () => $service->removeItem(
+                $user,
+                $item->id
+            ),
+
+            'update_discount' => fn () => $service->updateDiscount(
+                $user,
+                $saleId,
+                1000
+            ),
+
+            'set_customer' => fn () => $service->setCustomer(
+                $user,
+                $saleId,
+                null
+            ),
+        ];
+
+        foreach ($operations as $operation => $callback) {
+            try {
+                $callback();
+
+                $this->fail(
+                    "Expected {$operation} to be rejected without an active shift."
+                );
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey(
+                    'shift',
+                    $exception->errors(),
+                    "Expected {$operation} to fail because no active shift exists."
+                );
+            }
+        }
+
+        $this->assertDatabaseHas('sale_items', [
+            'id' => $item->id,
+            'quantity' => '2.000',
+            'subtotal' => 20000,
+        ]);
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $saleId,
+            'subtotal' => 20000,
+            'discount_amount' => 0,
+            'total_amount' => 20000,
+        ]);
+    }
+
+    public function test_it_creates_draft_without_active_cashier_shift(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store, false);
+
+        $sale = app(SaleCartService::class)->getOrCreateDraft($user);
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'user_id' => $user->id,
+            'store_id' => $store->id,
+            'status' => Sale::STATUS_DRAFT,
+        ]);
+
+        $this->assertDatabaseCount('cashier_shifts', 0);
     }
 }

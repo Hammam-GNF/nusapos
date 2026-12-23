@@ -129,6 +129,8 @@ class PosPaymentTest extends TestCase
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
 
+        $this->openCashierShift($cashier);
+
         $inactiveMethod = $this->createPaymentMethod(
             'Inactive Method',
             'inactive',
@@ -153,6 +155,8 @@ class PosPaymentTest extends TestCase
 
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
+
+        $this->openCashierShift($cashier);
 
         $this->actingAs($cashier);
 
@@ -299,6 +303,8 @@ class PosPaymentTest extends TestCase
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
 
+        $this->openCashierShift($cashier);
+
         $product = $this->createProductWithStock($store);
 
         $sale = $this->createDraftWithProduct(
@@ -335,6 +341,8 @@ class PosPaymentTest extends TestCase
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
 
+        $this->openCashierShift($cashier);
+
         $product = $this->createProductWithStock($store);
 
         $sale = $this->createDraftWithProduct(
@@ -364,6 +372,8 @@ class PosPaymentTest extends TestCase
     {
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
+
+        $this->openCashierShift($cashier);
 
         $product = $this->createProductWithStock($store);
 
@@ -447,6 +457,8 @@ class PosPaymentTest extends TestCase
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
 
+        $this->openCashierShift($cashier);
+
         $this->actingAs($cashier);
 
         Volt::test('pages.sales.pos')
@@ -459,11 +471,24 @@ class PosPaymentTest extends TestCase
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
 
+        $this->openCashierShift($cashier);
+
         $product = $this->createProductWithStock($store);
 
         $sale = $this->createDraftWithProduct(
             $cashier,
             $product
+        );
+
+        $shiftService = app(CashierShiftService::class);
+        $activeShift = $shiftService->getActiveShift($cashier);
+
+        $this->assertNotNull($activeShift);
+
+        $shiftService->close(
+            $cashier,
+            $activeShift->id,
+            100000
         );
 
         $this->actingAs($cashier);
@@ -486,5 +511,46 @@ class PosPaymentTest extends TestCase
             'product_id' => $product->id,
             'quantity' => '10.000',
         ]);
+    }
+
+    public function test_pos_requires_open_shift_before_showing_workspace(): void
+    {
+        $store = $this->createStore();
+        $cashier = $this->createCashier($store);
+
+        $this->actingAs($cashier);
+
+        Volt::test('pages.sales.pos')
+            ->assertSee('Cash Register Shift')
+            ->assertSee('Shift Closed')
+            ->assertSee('Open Shift')
+            ->assertDontSee('Complete Payment');
+
+        $this->assertDatabaseCount('cashier_shifts', 0);
+    }
+
+    public function test_cashier_can_open_shift_from_pos(): void
+    {
+        $store = $this->createStore();
+        $cashier = $this->createCashier($store);
+
+        $this->actingAs($cashier);
+
+        Volt::test('pages.sales.pos')
+            ->assertSee('Shift Closed')
+            ->set('openingBalance', '100000')
+            ->call('openShift')
+            ->assertHasNoErrors()
+            ->assertDontSee('Shift Closed')
+            ->assertSee('Transfer');
+
+        $this->assertDatabaseHas('cashier_shifts', [
+            'store_id' => $store->id,
+            'user_id' => $cashier->id,
+            'status' => 'open',
+            'opening_balance' => 100000,
+        ]);
+
+        $this->assertDatabaseCount('cashier_shifts', 1);
     }
 }
