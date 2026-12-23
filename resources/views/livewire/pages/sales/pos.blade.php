@@ -1,6 +1,7 @@
 <?php
 
 use App\Models\Customer;
+use App\Models\PaymentMethod;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Services\Sales\SaleCartService;
@@ -22,7 +23,11 @@ new #[Layout('layouts.app')] class extends Component
 
     public string $discountAmount = '0';
 
+    public string $paymentMethodId = '';
+
     public string $receivedAmount = '';
+
+    public string $referenceNumber = '';
 
     public array $quantityInputs = [];
 
@@ -48,7 +53,28 @@ new #[Layout('layouts.app')] class extends Component
         $this->saleId = $sale->id;
         $this->discountAmount = (string) $sale->discount_amount;
 
+        $paymentMethods = PaymentMethod::query()
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get();
+
+        $defaultPaymentMethod = $paymentMethods->firstWhere('code', 'cash')
+            ?? $paymentMethods->first();
+
+        $this->paymentMethodId = (string) ($defaultPaymentMethod?->id ?? '');
+
         $this->syncQuantityInputs($sale);
+    }
+
+    /**
+     * Reset payment inputs when the selected method changes.
+     */
+    public function updatedPaymentMethodId(): void
+    {
+        $this->receivedAmount = '';
+        $this->referenceNumber = '';
+
+        $this->resetValidation();
     }
 
     /**
@@ -366,7 +392,7 @@ new #[Layout('layouts.app')] class extends Component
     }
 
     /**
-     * Complete checkout using cash payment.
+     * Complete checkout using the selected payment method.
      */
     public function checkout(
         SaleCheckoutService $checkoutService
@@ -379,25 +405,71 @@ new #[Layout('layouts.app')] class extends Component
             return;
         }
 
-        $received = trim($this->receivedAmount);
+        $paymentMethod = PaymentMethod::query()
+            ->whereKey($this->paymentMethodId)
+            ->where('is_active', true)
+            ->first();
 
-        if (! preg_match('/^\d{1,14}$/D', $received)) {
+        if (! $paymentMethod) {
             $this->addError(
-                'receivedAmount',
-                'Masukkan nominal uang yang diterima dalam Rupiah.'
+                'paymentMethodId',
+                'Pilih metode pembayaran yang masih aktif.'
             );
 
             return;
         }
 
+        $receivedAmount = null;
+        $referenceNumber = null;
+
+        if ($paymentMethod->code === 'cash') {
+            $received = trim($this->receivedAmount);
+
+            if (! preg_match('/^\d{1,14}$/D', $received)) {
+                $this->addError(
+                    'receivedAmount',
+                    'Masukkan nominal uang yang diterima dalam Rupiah.'
+                );
+
+                return;
+            }
+
+            $receivedAmount = (int) $received;
+        } else {
+            $reference = trim($this->referenceNumber);
+
+            if ($reference === '') {
+                $this->addError(
+                    'referenceNumber',
+                    'Nomor referensi pembayaran wajib diisi.'
+                );
+
+                return;
+            }
+
+            if (mb_strlen($reference) > 150) {
+                $this->addError(
+                    'referenceNumber',
+                    'Nomor referensi maksimal 150 karakter.'
+                );
+
+                return;
+            }
+
+            $referenceNumber = $reference;
+        }
+
         $completedSale = $checkoutService->checkout(
             auth()->user(),
             $sale->id,
-            (int) $received
+            $paymentMethod->id,
+            $receivedAmount,
+            $referenceNumber
         );
 
         $this->saleId = $completedSale->id;
         $this->receivedAmount = '';
+        $this->referenceNumber = '';
 
         $this->dispatch(
             'sale-completed',
@@ -418,6 +490,7 @@ new #[Layout('layouts.app')] class extends Component
         $this->saleId = $sale->id;
         $this->discountAmount = (string) $sale->discount_amount;
         $this->receivedAmount = '';
+        $this->referenceNumber = '';
 
         $this->syncQuantityInputs($sale);
         $this->resetValidation();
@@ -429,6 +502,23 @@ new #[Layout('layouts.app')] class extends Component
     public function with(): array
     {
         $sale = $this->currentSale();
+
+        $paymentMethods = PaymentMethod::query()
+            ->where('is_active', true)
+            ->orderBy('id')
+            ->get();
+
+        if (! $paymentMethods->contains('id', (int) $this->paymentMethodId)) {
+            $defaultPaymentMethod = $paymentMethods->firstWhere('code', 'cash')
+                ?? $paymentMethods->first();
+
+            $this->paymentMethodId = (string) ($defaultPaymentMethod?->id ?? '');
+        }
+
+        $selectedPaymentMethod = $paymentMethods->firstWhere(
+            'id',
+            (int) $this->paymentMethodId
+        );
 
         $customerSearch = trim($this->customerSearch);
 
@@ -463,6 +553,8 @@ new #[Layout('layouts.app')] class extends Component
             'sale' => $sale,
             'products' => $this->productQuery()->paginate(12),
             'customers' => $customers,
+            'paymentMethods' => $paymentMethods,
+            'selectedPaymentMethod' => $selectedPaymentMethod,
         ];
     }
 }; ?>
@@ -476,7 +568,7 @@ new #[Layout('layouts.app')] class extends Component
         </h2>
 
         <p class="mt-1 text-sm text-gray-600">
-            Select products, manage the cart, and process cash transactions.
+            Select products, manage the cart, and process payments.
         </p>
     </div>
 
@@ -545,6 +637,10 @@ new #[Layout('layouts.app')] class extends Component
                     </p>
 
                     @if ($sale->payments->isNotEmpty())
+                        @php
+                            $payment = $sale->payments->first();
+                        @endphp
+
                         <div class="mt-4 space-y-1 text-sm text-green-900">
                             <p>
                                 Total:
@@ -554,16 +650,30 @@ new #[Layout('layouts.app')] class extends Component
                             </p>
 
                             <p>
-                                Received:
-                                Rp {{ number_format((int) $sale->payments->first()->received_amount, 0, ',', '.') }}
-                            </p>
-
-                            <p>
-                                Change:
+                                Payment Method:
                                 <strong>
-                                    Rp {{ number_format((int) $sale->payments->first()->change_amount, 0, ',', '.') }}
+                                    {{ $payment->paymentMethod?->name ?? 'Unknown' }}
                                 </strong>
                             </p>
+
+                            @if ($payment->paymentMethod?->code === 'cash')
+                                <p>
+                                    Received:
+                                    Rp {{ number_format((int) $payment->received_amount, 0, ',', '.') }}
+                                </p>
+
+                                <p>
+                                    Change:
+                                    <strong>
+                                        Rp {{ number_format((int) $payment->change_amount, 0, ',', '.') }}
+                                    </strong>
+                                </p>
+                            @elseif ($payment->reference_number)
+                                <p>
+                                    Reference Number:
+                                    <strong>{{ $payment->reference_number }}</strong>
+                                </p>
+                            @endif
                         </div>
                     @endif
 
@@ -1091,41 +1201,131 @@ new #[Layout('layouts.app')] class extends Component
                             </div>
                         </div>
 
-                        {{-- Cash Payment --}}
-                        <div class="space-y-3 border-t border-gray-200 pt-4">
-                            <div>
-                                <label for="pos-received-amount" class="mb-1 block text-sm font-medium text-gray-700">
-                                    Cash Received (Rp)
-                                </label>
+                        {{-- Payment --}}
+                        <div class="space-y-4 border-t border-gray-200 pt-4">
 
-                                <input
-                                    wire:model="receivedAmount"
-                                    id="pos-received-amount"
-                                    type="number"
-                                    min="0"
-                                    step="1"
-                                    inputmode="numeric"
-                                    placeholder="Enter received amount"
-                                    class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                                >
+                            <div>
+                                <h4 class="text-sm font-semibold text-gray-900">
+                                    Payment Method
+                                </h4>
+
+                                <p class="mt-1 text-xs text-gray-500">
+                                    Select the payment method for this transaction.
+                                </p>
                             </div>
 
-                            <button
-                                type="button"
-                                wire:click="checkout"
-                                wire:loading.attr="disabled"
-                                wire:target="checkout"
-                                @disabled($sale->items->isEmpty())
-                                class="flex w-full items-center justify-center rounded-lg bg-green-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                <span wire:loading.remove wire:target="checkout">
-                                    Complete Cash Payment
-                                </span>
+                            @if ($paymentMethods->isEmpty())
+                                <div class="rounded-lg border border-yellow-200 bg-yellow-50 p-3">
+                                    <p class="text-sm font-medium text-yellow-800">
+                                        No active payment methods available.
+                                    </p>
 
-                                <span wire:loading wire:target="checkout">
-                                    Processing Payment...
-                                </span>
-                            </button>
+                                    <p class="mt-1 text-xs text-yellow-700">
+                                        Ask the Owner or Admin to activate a payment method.
+                                    </p>
+                                </div>
+                            @else
+                                <div>
+                                    <label
+                                        for="pos-payment-method"
+                                        class="mb-1 block text-sm font-medium text-gray-700"
+                                    >
+                                        Select Method
+                                    </label>
+
+                                    <select
+                                        wire:model.live="paymentMethodId"
+                                        id="pos-payment-method"
+                                        class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                    >
+                                        @foreach ($paymentMethods as $paymentMethod)
+                                            <option value="{{ $paymentMethod->id }}">
+                                                {{ $paymentMethod->name }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+
+                                    @error('paymentMethodId')
+                                        <p class="mt-1 text-xs text-red-600">
+                                            {{ $message }}
+                                        </p>
+                                    @enderror
+                                </div>
+
+                                @if ($selectedPaymentMethod?->code === 'cash')
+                                    <div>
+                                        <label
+                                            for="pos-received-amount"
+                                            class="mb-1 block text-sm font-medium text-gray-700"
+                                        >
+                                            Cash Received (Rp)
+                                        </label>
+
+                                        <input
+                                            wire:model="receivedAmount"
+                                            id="pos-received-amount"
+                                            type="number"
+                                            min="0"
+                                            max="99999999999999"
+                                            step="1"
+                                            inputmode="numeric"
+                                            placeholder="Enter received amount"
+                                            class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                        >
+
+                                        @error('receivedAmount')
+                                            <p class="mt-1 text-xs text-red-600">
+                                                {{ $message }}
+                                            </p>
+                                        @enderror
+                                    </div>
+                                @elseif ($selectedPaymentMethod)
+                                    <div>
+                                        <label
+                                            for="pos-reference-number"
+                                            class="mb-1 block text-sm font-medium text-gray-700"
+                                        >
+                                            Reference Number
+                                        </label>
+
+                                        <input
+                                            wire:model="referenceNumber"
+                                            id="pos-reference-number"
+                                            type="text"
+                                            maxlength="150"
+                                            placeholder="Enter payment reference number"
+                                            class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                        >
+
+                                        @error('referenceNumber')
+                                            <p class="mt-1 text-xs text-red-600">
+                                                {{ $message }}
+                                            </p>
+                                        @enderror
+
+                                        <p class="mt-1 text-xs text-gray-500">
+                                            Confirm that the payment has been received before completing this transaction.
+                                        </p>
+                                    </div>
+                                @endif
+
+                                <button
+                                    type="button"
+                                    wire:click="checkout"
+                                    wire:loading.attr="disabled"
+                                    wire:target="checkout"
+                                    @disabled($sale->items->isEmpty() || ! $selectedPaymentMethod)
+                                    class="flex w-full items-center justify-center rounded-lg bg-green-600 px-4 py-3 text-sm font-semibold text-white transition hover:bg-green-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                >
+                                    <span wire:loading.remove wire:target="checkout">
+                                        Complete Payment
+                                    </span>
+
+                                    <span wire:loading wire:target="checkout">
+                                        Processing Payment...
+                                    </span>
+                                </button>
+                            @endif
 
                             <p class="text-center text-xs text-gray-500">
                                 Stock will be deducted after successful checkout.

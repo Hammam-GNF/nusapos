@@ -17,18 +17,17 @@ class SaleCheckoutService
     public function checkout(
         User $user,
         int $saleId,
-        int $receivedAmount,
+        int $paymentMethodId,
+        ?int $receivedAmount = null,
+        ?string $referenceNumber = null,
     ): Sale {
         return DB::transaction(function () use (
             $user,
             $saleId,
+            $paymentMethodId,
             $receivedAmount,
+            $referenceNumber,
         ): Sale {
-            if ($receivedAmount < 0) {
-                throw ValidationException::withMessages([
-                    'received_amount' => 'Jumlah uang yang diterima tidak valid.',
-                ]);
-            }
 
             /*
              * 1. Lock user dan validasi Store aktif.
@@ -208,36 +207,75 @@ class SaleCheckoutService
             ]);
 
             /*
-             * 10. Validasi metode pembayaran Cash aktif.
-             */
+            * 10. Validasi metode pembayaran.
+            */
             $paymentMethod = PaymentMethod::query()
-                ->where('code', 'cash')
+                ->whereKey($paymentMethodId)
                 ->lockForUpdate()
                 ->first();
 
-            if (! $paymentMethod || ! $paymentMethod->is_active) {
+            if (! $paymentMethod) {
                 throw ValidationException::withMessages([
-                    'payment_method' => 'Metode pembayaran Cash tidak tersedia.',
+                    'payment_method' => 'Metode pembayaran tidak ditemukan.',
+                ]);
+            }
+
+            if (! $paymentMethod->is_active) {
+                throw ValidationException::withMessages([
+                    'payment_method' => 'Metode pembayaran tidak aktif.',
                 ]);
             }
 
             /*
-             * 11. Validasi uang yang diterima.
-             */
-            if ($receivedAmount < $totalAmount) {
-                throw ValidationException::withMessages([
-                    'received_amount' => 'Uang yang diterima kurang dari total transaksi.',
-                ]);
+            * 11. Siapkan data pembayaran sesuai metode.
+            */
+            $isCash = $paymentMethod->code === 'cash';
+
+            if ($isCash) {
+                if ($receivedAmount === null || $receivedAmount < 0) {
+                    throw ValidationException::withMessages([
+                        'received_amount' => 'Jumlah uang diterima harus diisi dengan nilai yang valid.',
+                    ]);
+                }
+
+                if ($receivedAmount < $totalAmount) {
+                    throw ValidationException::withMessages([
+                        'received_amount' => 'Jumlah uang diterima tidak boleh kurang dari total transaksi.',
+                    ]);
+                }
+
+                $paymentReceivedAmount = $receivedAmount;
+                $changeAmount = $receivedAmount - $totalAmount;
+                $paymentReferenceNumber = null;
+            } else {
+                $referenceNumber = trim($referenceNumber ?? '');
+
+                if ($referenceNumber === '') {
+                    throw ValidationException::withMessages([
+                        'reference_number' => 'Nomor referensi wajib diisi.',
+                    ]);
+                }
+
+                if (mb_strlen($referenceNumber) > 150) {
+                    throw ValidationException::withMessages([
+                        'reference_number' => 'Nomor referensi maksimal 150 karakter.',
+                    ]);
+                }
+
+                $paymentReceivedAmount = null;
+                $changeAmount = 0;
+                $paymentReferenceNumber = $referenceNumber;
             }
 
             /*
-             * 12. Buat pembayaran.
-             */
+            * 12. Buat satu pembayaran untuk transaksi.
+            */
             $sale->payments()->create([
                 'payment_method_id' => $paymentMethod->id,
                 'amount' => $totalAmount,
-                'received_amount' => $receivedAmount,
-                'change_amount' => $receivedAmount - $totalAmount,
+                'received_amount' => $paymentReceivedAmount,
+                'change_amount' => $changeAmount,
+                'reference_number' => $paymentReferenceNumber,
                 'status' => Payment::STATUS_PAID,
                 'paid_at' => now(),
             ]);

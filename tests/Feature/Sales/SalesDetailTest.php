@@ -251,7 +251,8 @@ class SalesDetailTest extends TestCase
             ->assertSee('INV-DRAFT-001')
             ->assertSee('Draft')
             ->assertSee('This transaction has not been paid yet.')
-            ->assertDontSee('Payment Method');
+            ->assertDontSee('Cash Received')
+            ->assertDontSee('Reference Number');
     }
 
     public function test_sale_detail_displays_customer_information(): void

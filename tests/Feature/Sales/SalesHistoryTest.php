@@ -3,6 +3,8 @@
 namespace Tests\Feature\Sales;
 
 use App\Models\Customer;
+use App\Models\Payment;
+use App\Models\PaymentMethod;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\Store;
@@ -416,6 +418,93 @@ class SalesHistoryTest extends TestCase
         Volt::test('pages.sales.history.index')
             ->assertSee('INV-HISTORY-WALK-IN-001')
             ->assertSee('Walk-in Customer');
+    }
+
+    public function test_sales_detail_displays_cash_payment_information(): void
+    {
+        $store = Store::factory()->create();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $sale = $this->createSale(
+            $store,
+            $owner,
+            'INV-HISTORY-CASH-001',
+        );
+
+        $cash = PaymentMethod::query()->create([
+            'name' => 'Cash',
+            'code' => 'cash',
+            'is_active' => true,
+        ]);
+
+        Payment::query()->create([
+            'sale_id' => $sale->id,
+            'payment_method_id' => $cash->id,
+            'amount' => 100000,
+            'received_amount' => 120000,
+            'change_amount' => 20000,
+            'status' => Payment::STATUS_PAID,
+            'reference_number' => null,
+            'paid_at' => now(),
+        ]);
+
+        Volt::actingAs($owner);
+
+        Volt::test('pages.sales.history.show', [
+            'sale' => $sale,
+        ])
+            ->assertSee('INV-HISTORY-CASH-001')
+            ->assertSee('Payment Information')
+            ->assertSee('Cash')
+            ->assertSee('Cash Received')
+            ->assertSee('Change')
+            ->assertSee('Rp120.000')
+            ->assertSee('Rp20.000')
+            ->assertDontSee('Reference Number');
+    }
+
+    public function test_sales_detail_displays_non_cash_payment_reference(): void
+    {
+        $store = Store::factory()->create();
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $sale = $this->createSale(
+            $store,
+            $owner,
+            'INV-HISTORY-TRANSFER-001',
+        );
+
+        $transfer = PaymentMethod::query()->create([
+            'name' => 'Transfer',
+            'code' => 'transfer',
+            'is_active' => true,
+        ]);
+
+        Payment::query()->create([
+            'sale_id' => $sale->id,
+            'payment_method_id' => $transfer->id,
+            'amount' => 100000,
+            'received_amount' => null,
+            'change_amount' => 0,
+            'status' => Payment::STATUS_PAID,
+            'reference_number' => 'TRF-HISTORY-001',
+            'paid_at' => now(),
+        ]);
+
+        Volt::actingAs($owner);
+
+        Volt::test('pages.sales.history.show', [
+            'sale' => $sale,
+        ])
+            ->assertSee('INV-HISTORY-TRANSFER-001')
+            ->assertSee('Payment Information')
+            ->assertSee('Transfer')
+            ->assertSee('Amount Paid')
+            ->assertSee('Rp100.000')
+            ->assertSee('Reference Number')
+            ->assertSee('TRF-HISTORY-001')
+            ->assertDontSee('Cash Received')
+            ->assertDontSee('Change');
     }
 
     public function test_guest_cannot_access_sales_history(): void
