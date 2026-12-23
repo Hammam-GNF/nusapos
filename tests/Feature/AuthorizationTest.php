@@ -73,6 +73,10 @@ class AuthorizationTest extends TestCase
         $this->assertFalse(
             Gate::forUser($owner)->allows('manage-procurement')
         );
+
+        $this->assertFalse(
+            Gate::forUser($owner)->allows('access-pos')
+        );
     }
 
     public function test_admin_without_store_cannot_manage_procurement(): void
@@ -81,6 +85,10 @@ class AuthorizationTest extends TestCase
 
         $this->assertFalse(
             Gate::forUser($admin)->allows('manage-procurement')
+        );
+
+        $this->assertFalse(
+            Gate::forUser($admin)->allows('access-pos')
         );
     }
 
@@ -105,6 +113,10 @@ class AuthorizationTest extends TestCase
         $cashier = $this->createUserWithRole('cashier', withStore: false);
 
         $this->assertFalse(Gate::forUser($cashier)->allows('view-inventory'));
+
+        $this->assertFalse(
+            Gate::forUser($cashier)->allows('access-pos')
+        );
     }
 
     public function test_cashier_can_only_access_cashier_abilities(): void
@@ -169,6 +181,10 @@ class AuthorizationTest extends TestCase
         foreach ([$owner, $admin, $cashier] as $user) {
             $this->assertFalse(
                 Gate::forUser($user)->allows('view-inventory')
+            );
+
+            $this->assertFalse(
+                Gate::forUser($user)->allows('access-pos')
             );
         }
 

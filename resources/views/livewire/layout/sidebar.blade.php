@@ -313,6 +313,61 @@ new class extends Component
                 @endcan
             </div>
         @endcan
+
+        {{-- Sales --}}
+        @can('access-pos')
+            <div>
+                <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Sales
+                </p>
+
+                {{-- Point of Sale --}}
+                <a
+                    href="{{ route('pos.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('pos.index'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('pos.index'),
+                    ])
+                >
+                    <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M3.75 4.5h16.5v15h-16.5v-15ZM7.5 8.25h9M7.5 12h3m2.25 0h3.75m-9 3.75h9"
+                        />
+                    </svg>
+
+                    <span>Point of Sale</span>
+                </a>
+
+                {{-- Sales History --}}
+                <a
+                    href="{{ route('pos.sales.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('pos.sales.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('pos.sales.*'),
+                    ])
+                >
+                    <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M5.25 4.5h13.5v15H5.25v-15ZM8.25 8.25h7.5M8.25 12h7.5M8.25 15.75h4.5"
+                        />
+                    </svg>
+
+                    <span>Sales History</span>
+                </a>
+            </div>
+        @endcan
     </nav>
 
     {{-- Account --}}

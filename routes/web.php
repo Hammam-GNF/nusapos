@@ -94,6 +94,22 @@ Route::middleware([
         ->name('show');
 });
 
+Route::middleware([
+    'auth',
+    'store.setup.complete',
+    'verified',
+    'can:access-pos',
+])->prefix('pos')->name('pos.')->group(function () {
+    Volt::route('/', 'pages.sales.pos')
+        ->name('index');
+
+    Volt::route('/sales', 'pages.sales.history.index')
+        ->name('sales.index');
+
+    Volt::route('/sales/{sale}', 'pages.sales.history.show')
+        ->name('sales.show');
+});
+
 Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');
