@@ -22,6 +22,7 @@ class Sale extends Model
     protected $fillable = [
         'store_id',
         'user_id',
+        'cashier_shift_id',
         'customer_id',
         'invoice_number',
         'transaction_date',
@@ -51,6 +52,14 @@ class Sale extends Model
     }
 
     /**
+     * Get the cashier shift associated with this sale.
+     */
+    public function cashierShift(): BelongsTo
+    {
+        return $this->belongsTo(CashierShift::class);
+    }
+
+    /**
      * Get the items associated with this sale.
      */
     public function items(): HasMany
@@ -67,21 +76,6 @@ class Sale extends Model
     }
 
     /**
-     * Get the attributes that should be cast.
-     */
-    protected function casts(): array
-    {
-        return [
-            'transaction_date' => 'datetime',
-            'subtotal' => 'integer',
-            'discount_amount' => 'integer',
-            'tax_amount' => 'integer',
-            'total_amount' => 'integer',
-            'completed_at' => 'datetime',
-        ];
-    }
-
-    /**
      * Get the customer associated with this sale.
      */
     public function customer(): BelongsTo
@@ -92,5 +86,17 @@ class Sale extends Model
     public function salesReturns(): HasMany
     {
         return $this->hasMany(SalesReturn::class);
+    }
+
+    protected function casts(): array
+    {
+        return [
+            'transaction_date' => 'datetime',
+            'subtotal' => 'integer',
+            'discount_amount' => 'integer',
+            'tax_amount' => 'integer',
+            'total_amount' => 'integer',
+            'completed_at' => 'datetime',
+        ];
     }
 }
