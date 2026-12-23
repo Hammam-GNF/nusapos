@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sales;
 
+use App\Models\Customer;
 use App\Models\GoodsReceipt;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
@@ -237,6 +238,70 @@ class SalesRelationshipTest extends TestCase
         $this->assertTrue(
             $paymentMethod->payments->contains('id', $payment->id)
         );
+    }
+
+    public function test_customer_has_many_sales_and_sale_belongs_to_customer(): void
+    {
+        $customer = Customer::factory()->create();
+
+        $sale = Sale::create([
+            'store_id' => Store::factory()->create()->id,
+            'user_id' => User::factory()->create()->id,
+            'customer_id' => $customer->id,
+            'invoice_number' => 'INV-CUSTOMER-001',
+        ]);
+
+        $this->assertEquals($customer->id, $sale->customer->id);
+
+        $this->assertCount(1, $customer->sales);
+
+        $this->assertTrue(
+            $customer->sales->contains('id', $sale->id)
+        );
+    }
+
+    public function test_sale_can_exist_without_customer(): void
+    {
+        $sale = Sale::create([
+            'store_id' => Store::factory()->create()->id,
+            'user_id' => User::factory()->create()->id,
+            'invoice_number' => 'INV-NO-CUSTOMER-001',
+        ]);
+
+        $this->assertNull($sale->customer_id);
+        $this->assertNull($sale->customer);
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'customer_id' => null,
+        ]);
+    }
+
+    public function test_deleting_customer_preserves_sales_and_sets_customer_id_to_null(): void
+    {
+        $customer = Customer::factory()->create();
+
+        $sale = Sale::create([
+            'store_id' => Store::factory()->create()->id,
+            'user_id' => User::factory()->create()->id,
+            'customer_id' => $customer->id,
+            'invoice_number' => 'INV-CUSTOMER-DELETE-001',
+        ]);
+
+        $customer->delete();
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'invoice_number' => 'INV-CUSTOMER-DELETE-001',
+            'customer_id' => null,
+        ]);
+
+        $this->assertDatabaseMissing('customers', [
+            'id' => $customer->id,
+        ]);
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+        ]);
     }
 
     public function test_stock_movement_can_reference_sale(): void

@@ -18,6 +18,7 @@ class Sale extends Model
     protected $fillable = [
         'store_id',
         'user_id',
+        'customer_id',
         'invoice_number',
         'transaction_date',
         'status',
@@ -74,5 +75,13 @@ class Sale extends Model
             'total_amount' => 'integer',
             'completed_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Get the customer associated with this sale.
+     */
+    public function customer(): BelongsTo
+    {
+        return $this->belongsTo(Customer::class);
     }
 }

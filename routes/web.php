@@ -46,6 +46,19 @@ Route::middleware([
     'auth',
     'store.setup.complete',
     'verified',
+    'can:manage-customers',
+])->prefix('customers')->name('customers.')->group(function () {
+    Volt::route('/', 'pages.customers.index')
+        ->name('index');
+
+    Volt::route('/{customer}', 'pages.customers.show')
+        ->name('show');
+});
+
+Route::middleware([
+    'auth',
+    'store.setup.complete',
+    'verified',
     'can:manage-procurement',
 ])->prefix('procurement')->name('procurement.')->group(function () {
     Volt::route('suppliers', 'pages.procurement.suppliers.index')

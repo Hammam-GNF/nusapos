@@ -49,6 +49,7 @@ class AuthorizationTest extends TestCase
         $this->assertTrue(Gate::forUser($owner)->allows('view-inventory'));
         $this->assertTrue(Gate::forUser($owner)->allows('access-pos'));
         $this->assertTrue(Gate::forUser($owner)->allows('view-reports'));
+        $this->assertTrue(Gate::forUser($owner)->allows('manage-customers'));
     }
 
     public function test_admin_can_access_authorized_abilities(): void
@@ -64,6 +65,7 @@ class AuthorizationTest extends TestCase
         $this->assertTrue(Gate::forUser($admin)->allows('view-inventory'));
         $this->assertTrue(Gate::forUser($admin)->allows('access-pos'));
         $this->assertTrue(Gate::forUser($admin)->allows('view-reports'));
+        $this->assertTrue(Gate::forUser($admin)->allows('manage-customers'));
     }
 
     public function test_owner_without_store_cannot_manage_procurement(): void
@@ -132,6 +134,7 @@ class AuthorizationTest extends TestCase
         $this->assertTrue(Gate::forUser($cashier)->allows('view-inventory'));
         $this->assertTrue(Gate::forUser($cashier)->allows('access-pos'));
         $this->assertFalse(Gate::forUser($cashier)->allows('view-reports'));
+        $this->assertFalse(Gate::forUser($cashier)->allows('manage-customers'));
     }
 
     public function test_user_with_unrecognized_role_cannot_access_authorized_abilities(): void
@@ -147,6 +150,7 @@ class AuthorizationTest extends TestCase
         $this->assertFalse(Gate::forUser($user)->allows('view-inventory'));
         $this->assertFalse(Gate::forUser($user)->allows('access-pos'));
         $this->assertFalse(Gate::forUser($user)->allows('view-reports'));
+        $this->assertFalse(Gate::forUser($user)->allows('manage-customers'));
     }
 
     public function test_user_with_unrecognized_role_cannot_access_dashboard(): void

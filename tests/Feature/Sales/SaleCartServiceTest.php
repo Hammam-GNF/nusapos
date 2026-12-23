@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sales;
 
+use App\Models\Customer;
 use App\Models\InventoryStock;
 use App\Models\Product;
 use App\Models\Sale;
@@ -824,5 +825,143 @@ class SaleCartServiceTest extends TestCase
         ]);
 
         $this->assertDatabaseCount('sale_items', 1);
+    }
+
+    public function test_it_assigns_customer_to_users_draft(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+        $customer = Customer::factory()->create();
+
+        $service = app(SaleCartService::class);
+
+        $sale = $service->getOrCreateDraft($user);
+
+        $updatedSale = $service->setCustomer(
+            $user,
+            $sale->id,
+            $customer->id
+        );
+
+        $this->assertSame($customer->id, $updatedSale->customer_id);
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'customer_id' => $customer->id,
+            'status' => Sale::STATUS_DRAFT,
+        ]);
+    }
+
+    public function test_it_removes_customer_from_users_draft(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+        $customer = Customer::factory()->create();
+
+        $service = app(SaleCartService::class);
+
+        $sale = $service->getOrCreateDraft($user);
+
+        $service->setCustomer($user, $sale->id, $customer->id);
+
+        $updatedSale = $service->setCustomer(
+            $user,
+            $sale->id,
+            null
+        );
+
+        $this->assertNull($updatedSale->customer_id);
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'customer_id' => null,
+        ]);
+    }
+
+    public function test_it_rejects_assigning_nonexistent_customer(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+
+        $service = app(SaleCartService::class);
+
+        $sale = $service->getOrCreateDraft($user);
+
+        try {
+            $service->setCustomer($user, $sale->id, 999999);
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('customer', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'customer_id' => null,
+        ]);
+    }
+
+    public function test_it_rejects_assigning_customer_to_another_users_draft(): void
+    {
+        $store = $this->createStore();
+
+        $firstUser = $this->createUser($store);
+        $secondUser = $this->createUser($store);
+        $customer = Customer::factory()->create();
+
+        $service = app(SaleCartService::class);
+
+        $sale = $service->getOrCreateDraft($firstUser);
+
+        try {
+            $service->setCustomer(
+                $secondUser,
+                $sale->id,
+                $customer->id
+            );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('sale', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'customer_id' => null,
+        ]);
+    }
+
+    public function test_it_rejects_assigning_customer_to_completed_sale(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+        $customer = Customer::factory()->create();
+
+        $service = app(SaleCartService::class);
+
+        $sale = $service->getOrCreateDraft($user);
+
+        $sale->update([
+            'status' => Sale::STATUS_COMPLETED,
+            'completed_at' => now(),
+        ]);
+
+        try {
+            $service->setCustomer(
+                $user,
+                $sale->id,
+                $customer->id
+            );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('sale', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'customer_id' => null,
+            'status' => Sale::STATUS_COMPLETED,
+        ]);
     }
 }

@@ -314,6 +314,37 @@ new class extends Component
             </div>
         @endcan
 
+        {{-- Customers --}}
+        @can('manage-customers')
+            <div>
+                <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Customer Management
+                </p>
+
+                <a
+                    href="{{ route('customers.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('customers.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('customers.*'),
+                    ])
+                >
+                    <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M16 18.5a4 4 0 0 0-8 0M12 11a3 3 0 1 0 0-6 3 3 0 0 0 0 6ZM19 8v6m-3-3h6"
+                        />
+                    </svg>
+
+                    <span>Customers</span>
+                </a>
+            </div>
+        @endcan
+
         {{-- Sales --}}
         @can('access-pos')
             <div>
