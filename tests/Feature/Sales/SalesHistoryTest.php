@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sales;
 
+use App\Models\Customer;
 use App\Models\Role;
 use App\Models\Sale;
 use App\Models\Store;
@@ -365,6 +366,56 @@ class SalesHistoryTest extends TestCase
             ->assertSet('cashierId', '')
             ->assertSee('INV-RESET-A')
             ->assertSee('INV-RESET-B');
+    }
+
+    public function test_sales_history_displays_customer_name(): void
+    {
+        $store = Store::factory()->create();
+
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $customer = Customer::factory()->create([
+            'name' => 'Budi Santoso',
+            'phone' => '081234567890',
+            'email' => 'budi@example.com',
+        ]);
+
+        $this->createSale(
+            $store,
+            $owner,
+            'INV-HISTORY-CUSTOMER-001',
+            [
+                'customer_id' => $customer->id,
+            ],
+        );
+
+        Volt::actingAs($owner);
+
+        Volt::test('pages.sales.history.index')
+            ->assertSee('INV-HISTORY-CUSTOMER-001')
+            ->assertSee('Budi Santoso');
+    }
+
+    public function test_sales_history_displays_walk_in_customer(): void
+    {
+        $store = Store::factory()->create();
+
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $this->createSale(
+            $store,
+            $owner,
+            'INV-HISTORY-WALK-IN-001',
+            [
+                'customer_id' => null,
+            ],
+        );
+
+        Volt::actingAs($owner);
+
+        Volt::test('pages.sales.history.index')
+            ->assertSee('INV-HISTORY-WALK-IN-001')
+            ->assertSee('Walk-in Customer');
     }
 
     public function test_guest_cannot_access_sales_history(): void

@@ -79,7 +79,7 @@ new #[Layout('layouts.app')] class extends Component
         $user = auth()->user();
 
         $query = Sale::query()
-            ->with(['user'])
+            ->with(['user', 'customer'])
             ->where('store_id', $user->store_id);
 
         if (! $this->isManager()) {
@@ -286,6 +286,10 @@ new #[Layout('layouts.app')] class extends Component
                         </th>
 
                         <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
+                            Customer
+                        </th>
+
+                        <th class="px-5 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
                             Date
                         </th>
 
@@ -314,6 +318,18 @@ new #[Layout('layouts.app')] class extends Component
                                 <span class="text-sm font-medium text-gray-900">
                                     {{ $sale->invoice_number }}
                                 </span>
+                            </td>
+
+                            <td class="px-5 py-4">
+                                @if ($sale->customer)
+                                    <span class="text-sm font-medium text-gray-900">
+                                        {{ $sale->customer->name }}
+                                    </span>
+                                @else
+                                    <span class="text-sm text-gray-500">
+                                        Walk-in Customer
+                                    </span>
+                                @endif
                             </td>
 
                             <td class="whitespace-nowrap px-5 py-4 text-sm text-gray-600">
@@ -352,7 +368,7 @@ new #[Layout('layouts.app')] class extends Component
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="6" class="px-5 py-12 text-center">
+                            <td colspan="7" class="px-5 py-12 text-center">
                                 <p class="text-sm font-medium text-gray-900">
                                     No transactions found.
                                 </p>

@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sales;
 
+use App\Models\Customer;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Product;
@@ -251,6 +252,60 @@ class SalesDetailTest extends TestCase
             ->assertSee('Draft')
             ->assertSee('This transaction has not been paid yet.')
             ->assertDontSee('Payment Method');
+    }
+
+    public function test_sale_detail_displays_customer_information(): void
+    {
+        $store = Store::factory()->create();
+
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $customer = Customer::factory()->create([
+            'name' => 'Budi Santoso',
+            'phone' => '081234567890',
+            'email' => 'budi@example.com',
+        ]);
+
+        $sale = $this->createSale(
+            $store,
+            $owner,
+            'INV-CUSTOMER-001',
+            [
+                'customer_id' => $customer->id,
+            ],
+        );
+
+        $this->actingAs($owner);
+
+        $this->get(route('pos.sales.show', $sale))
+            ->assertOk()
+            ->assertSee('Customer Information')
+            ->assertSee('Budi Santoso')
+            ->assertSee('081234567890')
+            ->assertSee('budi@example.com');
+    }
+
+    public function test_sale_detail_displays_walk_in_customer_when_customer_is_null(): void
+    {
+        $store = Store::factory()->create();
+
+        $owner = $this->createUserWithRole('owner', $store);
+
+        $sale = $this->createSale(
+            $store,
+            $owner,
+            'INV-WALK-IN-001',
+            [
+                'customer_id' => null,
+            ],
+        );
+
+        $this->actingAs($owner);
+
+        $this->get(route('pos.sales.show', $sale))
+            ->assertOk()
+            ->assertSee('Customer Information')
+            ->assertSee('Walk-in Customer');
     }
 
     public function test_guest_cannot_access_sales_detail(): void

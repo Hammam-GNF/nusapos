@@ -2,6 +2,7 @@
 
 namespace App\Services\Sales;
 
+use App\Models\Customer;
 use App\Models\InventoryStock;
 use App\Models\Product;
 use App\Models\Sale;
@@ -430,6 +431,71 @@ class SaleCartService
             ]);
 
             $this->recalculateTotals($sale);
+
+            return $sale->refresh();
+        }, 3);
+    }
+
+    /**
+     * Assign or remove a customer from the user's active draft.
+     */
+    public function setCustomer(
+        User $user,
+        int $saleId,
+        ?int $customerId
+    ): Sale {
+        return DB::transaction(function () use (
+            $user,
+            $saleId,
+            $customerId
+        ) {
+            $lockedUser = User::query()
+                ->whereKey($user->getKey())
+                ->lockForUpdate()
+                ->firstOrFail();
+
+            $storeIsActive = $lockedUser->store_id !== null
+                && Store::query()
+                    ->whereKey($lockedUser->store_id)
+                    ->where('is_active', true)
+                    ->exists();
+
+            if (! $storeIsActive) {
+                throw ValidationException::withMessages([
+                    'store' => 'You must be assigned to an active store to use POS.',
+                ]);
+            }
+
+            $sale = Sale::query()
+                ->whereKey($saleId)
+                ->where('store_id', $lockedUser->store_id)
+                ->where('user_id', $lockedUser->id)
+                ->where('status', Sale::STATUS_DRAFT)
+                ->lockForUpdate()
+                ->first();
+
+            if ($sale === null) {
+                throw ValidationException::withMessages([
+                    'sale' => 'The selected draft transaction is unavailable.',
+                ]);
+            }
+
+            if ($customerId !== null) {
+                $customer = Customer::query()
+                    ->whereKey($customerId)
+                    ->lockForUpdate()
+                    ->first();
+
+                if ($customer === null) {
+                    throw ValidationException::withMessages([
+                        'customer' => 'The selected customer is unavailable.',
+                    ]);
+                }
+            }
+
+            $sale->update([
+                'customer_id' => $customerId,
+            ]);
 
             return $sale->refresh();
         }, 3);

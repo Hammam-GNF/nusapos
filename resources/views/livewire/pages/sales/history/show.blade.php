@@ -30,6 +30,7 @@ new #[Layout('layouts.app')] class extends Component
             ->with([
                 'store',
                 'user',
+                'customer',
                 'items',
                 'payments.paymentMethod',
             ])
@@ -187,6 +188,51 @@ new #[Layout('layouts.app')] class extends Component
                     {{ $sale->status }}
                 </p>
             </div>
+        </div>
+
+        {{-- Customer Information --}}
+        <div class="border-b border-gray-200 px-5 py-6 sm:px-8">
+            <h3 class="mb-4 text-base font-semibold text-gray-900">
+                Customer Information
+            </h3>
+
+            @if ($sale->customer)
+                <div class="grid grid-cols-1 gap-5 sm:grid-cols-2">
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                            Customer Name
+                        </p>
+
+                        <p class="mt-2 text-sm font-medium text-gray-900">
+                            {{ $sale->customer->name }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                            Phone Number
+                        </p>
+
+                        <p class="mt-2 text-sm font-medium text-gray-900">
+                            {{ $sale->customer->phone ?: '-' }}
+                        </p>
+                    </div>
+
+                    <div>
+                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                            Email
+                        </p>
+
+                        <p class="mt-2 text-sm font-medium text-gray-900">
+                            {{ $sale->customer->email ?: '-' }}
+                        </p>
+                    </div>
+                </div>
+            @else
+                <p class="text-sm font-medium text-gray-500">
+                    Walk-in Customer
+                </p>
+            @endif
         </div>
 
         {{-- Items --}}

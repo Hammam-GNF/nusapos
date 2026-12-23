@@ -1,11 +1,13 @@
 <?php
 
+use App\Models\Customer;
 use App\Models\Product;
 use App\Models\Sale;
 use App\Services\Sales\SaleCartService;
 use App\Services\Sales\SaleCheckoutService;
 use App\Support\NumberFormatter;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Attributes\Layout;
 use Livewire\Attributes\Url;
@@ -23,6 +25,16 @@ new #[Layout('layouts.app')] class extends Component
     public string $receivedAmount = '';
 
     public array $quantityInputs = [];
+
+    public string $customerSearch = '';
+
+    public string $newCustomerName = '';
+
+    public string $newCustomerPhone = '';
+
+    public string $newCustomerEmail = '';
+
+    public bool $showCustomerForm = false;
 
     /**
      * Initialize the active draft for the authenticated cashier.
@@ -51,10 +63,125 @@ new #[Layout('layouts.app')] class extends Component
             ->where('store_id', auth()->user()->store_id)
             ->where('user_id', auth()->id())
             ->with([
+                'customer',
                 'items.product.unit',
                 'payments.paymentMethod',
             ])
             ->firstOrFail();
+    }
+
+    /**
+     * Select a customer for the active draft transaction.
+     */
+    public function selectCustomer(
+        int $customerId,
+        SaleCartService $cartService
+    ): void {
+        $sale = $this->currentSale();
+
+        if ($sale->status !== Sale::STATUS_DRAFT) {
+            $this->addError('customer', 'Transaksi ini sudah selesai.');
+
+            return;
+        }
+
+        $cartService->setCustomer(
+            auth()->user(),
+            $sale->id,
+            $customerId
+        );
+
+        $this->customerSearch = '';
+
+        $this->resetValidation();
+    }
+
+    /**
+     * Remove the customer from the active draft transaction.
+     */
+    public function removeCustomer(
+        SaleCartService $cartService
+    ): void {
+        $sale = $this->currentSale();
+
+        if ($sale->status !== Sale::STATUS_DRAFT) {
+            $this->addError('customer', 'Transaksi ini sudah selesai.');
+
+            return;
+        }
+
+        $cartService->setCustomer(
+            auth()->user(),
+            $sale->id,
+            null
+        );
+
+        $this->customerSearch = '';
+
+        $this->resetValidation();
+    }
+
+    /**
+     * Create a customer directly from the POS.
+     *
+     * Only users authorized to manage customers may perform this action.
+     */
+    public function createCustomer(
+        SaleCartService $cartService
+    ): void {
+        Gate::authorize('manage-customers');
+
+        $sale = $this->currentSale();
+
+        if ($sale->status !== Sale::STATUS_DRAFT) {
+            $this->addError('customer', 'Transaksi ini sudah selesai.');
+
+            return;
+        }
+
+        $this->newCustomerName = trim($this->newCustomerName);
+        $this->newCustomerPhone = trim($this->newCustomerPhone);
+        $this->newCustomerEmail = trim($this->newCustomerEmail);
+
+        $validated = $this->validate([
+            'newCustomerName' => ['required', 'string', 'max:255'],
+            'newCustomerPhone' => ['nullable', 'string', 'max:30'],
+            'newCustomerEmail' => ['nullable', 'email', 'max:255'],
+        ], [
+            'newCustomerName.required' => 'Nama customer wajib diisi.',
+            'newCustomerName.max' => 'Nama customer maksimal 255 karakter.',
+            'newCustomerPhone.max' => 'Nomor telepon maksimal 30 karakter.',
+            'newCustomerEmail.email' => 'Format email tidak valid.',
+            'newCustomerEmail.max' => 'Email maksimal 255 karakter.',
+        ]);
+
+        DB::transaction(function () use ($validated, $cartService, $sale): void {
+            $customer = Customer::create([
+                'name' => $validated['newCustomerName'],
+                'phone' => $validated['newCustomerPhone'] ?: null,
+                'email' => $validated['newCustomerEmail'] ?: null,
+            ]);
+
+            $cartService->setCustomer(
+                auth()->user(),
+                $sale->id,
+                $customer->id
+            );
+        });
+
+        $this->reset([
+            'newCustomerName',
+            'newCustomerPhone',
+            'newCustomerEmail',
+            'customerSearch',
+        ]);
+
+        $this->resetValidation();
+
+        session()->flash(
+            'success',
+            'Customer berhasil ditambahkan dan dipilih untuk transaksi.'
+        );
     }
 
     /**
@@ -303,9 +430,39 @@ new #[Layout('layouts.app')] class extends Component
     {
         $sale = $this->currentSale();
 
+        $customerSearch = trim($this->customerSearch);
+
+        $customers = Customer::query()
+            ->when(
+                $customerSearch !== '',
+                function ($query) use ($customerSearch) {
+                    $query->where(function ($query) use ($customerSearch) {
+                        $query->where(
+                            'name',
+                            'like',
+                            '%'.$customerSearch.'%'
+                        )
+                            ->orWhere(
+                                'phone',
+                                'like',
+                                '%'.$customerSearch.'%'
+                            )
+                            ->orWhere(
+                                'email',
+                                'like',
+                                '%'.$customerSearch.'%'
+                            );
+                    });
+                }
+            )
+            ->orderBy('name')
+            ->limit(8)
+            ->get();
+
         return [
             'sale' => $sale,
             'products' => $this->productQuery()->paginate(12),
+            'customers' => $customers,
         ];
     }
 }; ?>
@@ -552,6 +709,231 @@ new #[Layout('layouts.app')] class extends Component
                                 {{ $sale->items->count() }} Items
                             </span>
                         </div>
+                    </div>
+
+                    {{-- Customer Feedback --}}
+                    @if (session('success'))
+                        <div
+                            class="border-b border-green-200 bg-green-50 px-5 py-3 text-xs text-green-700"
+                            role="status"
+                        >
+                            {{ session('success') }}
+                        </div>
+                    @endif
+
+                    {{-- Customer Selection --}}
+                    <div class="space-y-4 border-b border-gray-200 p-5">
+
+                        <div>
+                            <h4 class="text-sm font-semibold text-gray-900">
+                                Customer
+                            </h4>
+
+                            <p class="mt-1 text-xs text-gray-500">
+                                Associate a customer with this transaction (optional).
+                            </p>
+                        </div>
+
+                        {{-- Selected Customer --}}
+                        @if ($sale->customer)
+                            <div class="flex items-start justify-between gap-3 rounded-lg border border-indigo-200 bg-indigo-50 p-3">
+                                <div class="min-w-0">
+                                    <p class="text-sm font-semibold text-indigo-900">
+                                        {{ $sale->customer->name }}
+                                    </p>
+
+                                    @if ($sale->customer->phone)
+                                        <p class="mt-1 text-xs text-indigo-700">
+                                            {{ $sale->customer->phone }}
+                                        </p>
+                                    @endif
+
+                                    @if ($sale->customer->email)
+                                        <p class="mt-1 break-all text-xs text-indigo-700">
+                                            {{ $sale->customer->email }}
+                                        </p>
+                                    @endif
+                                </div>
+
+                                <button
+                                    type="button"
+                                    wire:click="removeCustomer"
+                                    wire:loading.attr="disabled"
+                                    wire:target="removeCustomer"
+                                    class="shrink-0 text-xs font-medium text-red-600 hover:text-red-800 disabled:opacity-50"
+                                >
+                                    Remove
+                                </button>
+                            </div>
+                        @else
+                            <p class="rounded-lg bg-gray-50 px-3 py-2 text-xs text-gray-500">
+                                No customer selected.
+                            </p>
+                        @endif
+
+                        {{-- Customer Search --}}
+                        <div>
+                            <label
+                                for="pos-customer-search"
+                                class="mb-1 block text-xs font-medium text-gray-700"
+                            >
+                                Search Customer
+                            </label>
+
+                            <input
+                                wire:model.live.debounce.300ms="customerSearch"
+                                id="pos-customer-search"
+                                type="search"
+                                placeholder="Search name, phone, or email..."
+                                class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                            >
+                        </div>
+
+                        {{-- Search Results --}}
+                        @if (trim($customerSearch) !== '')
+                            <div class="divide-y divide-gray-100 overflow-hidden rounded-lg border border-gray-200">
+
+                                @forelse ($customers as $customer)
+                                    <button
+                                        type="button"
+                                        wire:key="pos-customer-{{ $customer->id }}"
+                                        wire:click="selectCustomer({{ $customer->id }})"
+                                        wire:loading.attr="disabled"
+                                        wire:target="selectCustomer({{ $customer->id }})"
+                                        class="flex w-full items-center justify-between gap-3 p-3 text-left transition hover:bg-gray-50 disabled:opacity-50"
+                                    >
+                                        <div class="min-w-0">
+                                            <p class="truncate text-sm font-medium text-gray-900">
+                                                {{ $customer->name }}
+                                            </p>
+
+                                            <p class="mt-1 truncate text-xs text-gray-500">
+                                                {{ $customer->phone ?: ($customer->email ?: 'No contact information') }}
+                                            </p>
+                                        </div>
+
+                                        <span class="shrink-0 text-xs font-medium text-indigo-600">
+                                            Select
+                                        </span>
+                                    </button>
+                                @empty
+                                    <p class="px-3 py-4 text-center text-xs text-gray-500">
+                                        No matching customers found.
+                                    </p>
+                                @endforelse
+
+                            </div>
+                        @endif
+
+                        {{-- Quick Create Customer --}}
+                        @can('manage-customers')
+                            <div class="border-t border-gray-100 pt-3">
+
+                                <button
+                                    type="button"
+                                    wire:click="$toggle('showCustomerForm')"
+                                    class="text-sm font-medium text-indigo-600 hover:text-indigo-800"
+                                >
+                                    {{ $showCustomerForm ? 'Cancel Add Customer' : '+ Add New Customer' }}
+                                </button>
+
+                                @if ($showCustomerForm)
+                                    <form
+                                        wire:submit="createCustomer"
+                                        class="mt-4 space-y-3"
+                                    >
+                                        <div>
+                                            <label
+                                                for="pos-new-customer-name"
+                                                class="mb-1 block text-xs font-medium text-gray-700"
+                                            >
+                                                Customer Name *
+                                            </label>
+
+                                            <input
+                                                wire:model="newCustomerName"
+                                                id="pos-new-customer-name"
+                                                type="text"
+                                                maxlength="255"
+                                                required
+                                                placeholder="Enter customer name"
+                                                class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                            >
+
+                                            @error('newCustomerName')
+                                                <p class="mt-1 text-xs text-red-600">
+                                                    {{ $message }}
+                                                </p>
+                                            @enderror
+                                        </div>
+
+                                        <div>
+                                            <label
+                                                for="pos-new-customer-phone"
+                                                class="mb-1 block text-xs font-medium text-gray-700"
+                                            >
+                                                Phone Number
+                                            </label>
+
+                                            <input
+                                                wire:model="newCustomerPhone"
+                                                id="pos-new-customer-phone"
+                                                type="text"
+                                                maxlength="30"
+                                                placeholder="081234567890"
+                                                class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                            >
+
+                                            @error('newCustomerPhone')
+                                                <p class="mt-1 text-xs text-red-600">
+                                                    {{ $message }}
+                                                </p>
+                                            @enderror
+                                        </div>
+
+                                        <div>
+                                            <label
+                                                for="pos-new-customer-email"
+                                                class="mb-1 block text-xs font-medium text-gray-700"
+                                            >
+                                                Email Address
+                                            </label>
+
+                                            <input
+                                                wire:model="newCustomerEmail"
+                                                id="pos-new-customer-email"
+                                                type="email"
+                                                maxlength="255"
+                                                placeholder="customer@email.com"
+                                                class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
+                                            >
+
+                                            @error('newCustomerEmail')
+                                                <p class="mt-1 text-xs text-red-600">
+                                                    {{ $message }}
+                                                </p>
+                                            @enderror
+                                        </div>
+
+                                        <button
+                                            type="submit"
+                                            wire:loading.attr="disabled"
+                                            wire:target="createCustomer"
+                                            class="w-full rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                        >
+                                            <span wire:loading.remove wire:target="createCustomer">
+                                                Save and Select Customer
+                                            </span>
+
+                                            <span wire:loading wire:target="createCustomer">
+                                                Saving...
+                                            </span>
+                                        </button>
+                                    </form>
+                                @endif
+                            </div>
+                        @endcan
+
                     </div>
 
                     {{-- Cart Items --}}
