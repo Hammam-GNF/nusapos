@@ -218,7 +218,7 @@ new #[Layout('layouts.app')] class extends Component
         $this->quantityInputs = [];
 
         foreach ($sale->items as $item) {
-            $this->quantityInputs[$item->id] = NumberFormatter::quantity(
+            $this->quantityInputs[$item->id] = NumberFormatter::quantityInput(
                 $item->quantity
             );
         }

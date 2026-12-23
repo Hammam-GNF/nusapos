@@ -92,6 +92,15 @@ class AppServiceProvider extends ServiceProvider
                 ->exists();
         });
 
+        Gate::define('process-sales-return', function (User $user): bool {
+            return (
+                $user->hasRole('owner')
+                || $user->hasRole('admin')
+            ) && $user->store()
+                ->where('is_active', true)
+                ->exists();
+        });
+
         Gate::define('view-reports', function (User $user): bool {
             return $user->hasRole('owner')
                 || $user->hasRole('admin');

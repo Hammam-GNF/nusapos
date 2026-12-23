@@ -15,6 +15,10 @@ class Sale extends Model
 
     public const STATUS_COMPLETED = 'completed';
 
+    public const STATUS_PARTIALLY_RETURNED = 'partially_returned';
+
+    public const STATUS_RETURNED = 'returned';
+
     protected $fillable = [
         'store_id',
         'user_id',
@@ -83,5 +87,10 @@ class Sale extends Model
     public function customer(): BelongsTo
     {
         return $this->belongsTo(Customer::class);
+    }
+
+    public function salesReturns(): HasMany
+    {
+        return $this->hasMany(SalesReturn::class);
     }
 }
