@@ -345,6 +345,37 @@ new class extends Component
             </div>
         @endcan
 
+        {{-- Payment Methods --}}
+        @can('manage-payment-methods')
+            <div>
+                <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Payment Management
+                </p>
+
+                <a
+                    href="{{ route('payment-methods.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('payment-methods.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('payment-methods.*'),
+                    ])
+                >
+                    <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M3.75 7.5h16.5m-15 0v10.125A1.875 1.875 0 0 0 7.125 19.5h9.75a1.875 1.875 0 0 0 1.875-1.875V7.5M7.5 7.5V5.625A1.875 1.875 0 0 1 9.375 3.75h5.25A1.875 1.875 0 0 1 16.5 5.625V7.5"
+                        />
+                    </svg>
+
+                    <span>Payment Methods</span>
+                </a>
+            </div>
+        @endcan
+
         {{-- Sales --}}
         @can('access-pos')
             <div>

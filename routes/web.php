@@ -59,6 +59,16 @@ Route::middleware([
     'auth',
     'store.setup.complete',
     'verified',
+    'can:manage-payment-methods',
+])->prefix('payment-methods')->name('payment-methods.')->group(function () {
+    Volt::route('/', 'pages.payment-methods.index')
+        ->name('index');
+});
+
+Route::middleware([
+    'auth',
+    'store.setup.complete',
+    'verified',
     'can:manage-procurement',
 ])->prefix('procurement')->name('procurement.')->group(function () {
     Volt::route('suppliers', 'pages.procurement.suppliers.index')

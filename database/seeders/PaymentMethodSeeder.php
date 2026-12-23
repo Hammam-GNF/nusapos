@@ -8,16 +8,33 @@ use Illuminate\Database\Seeder;
 class PaymentMethodSeeder extends Seeder
 {
     /**
-     * Seed the application's payment methods.
+     * Seed the application's default payment methods.
      */
     public function run(): void
     {
-        PaymentMethod::firstOrCreate(
-            ['code' => 'cash'],
+        $paymentMethods = [
             [
                 'name' => 'Cash',
-                'is_active' => true,
+                'code' => 'cash',
             ],
-        );
+            [
+                'name' => 'Transfer',
+                'code' => 'transfer',
+            ],
+            [
+                'name' => 'QRIS',
+                'code' => 'qris',
+            ],
+        ];
+
+        foreach ($paymentMethods as $paymentMethod) {
+            PaymentMethod::firstOrCreate(
+                ['code' => $paymentMethod['code']],
+                [
+                    'name' => $paymentMethod['name'],
+                    'is_active' => true,
+                ],
+            );
+        }
     }
 }
