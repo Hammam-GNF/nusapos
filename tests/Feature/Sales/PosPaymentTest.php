@@ -12,6 +12,7 @@ use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Sales\SaleCartService;
+use App\Services\Shifts\CashierShiftService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Volt\Volt;
 use Tests\TestCase;
@@ -79,6 +80,14 @@ class PosPaymentTest extends TestCase
             'store_id' => $store->id,
             'email_verified_at' => now(),
         ]);
+    }
+
+    private function openCashierShift(User $cashier): void
+    {
+        app(CashierShiftService::class)->open(
+            $cashier,
+            100000
+        );
     }
 
     private function createProductWithStock(
@@ -158,6 +167,8 @@ class PosPaymentTest extends TestCase
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
 
+        $this->openCashierShift($cashier);
+
         $product = $this->createProductWithStock($store);
 
         $sale = $this->createDraftWithProduct(
@@ -208,6 +219,8 @@ class PosPaymentTest extends TestCase
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
 
+        $this->openCashierShift($cashier);
+
         $product = $this->createProductWithStock($store);
 
         $sale = $this->createDraftWithProduct(
@@ -245,6 +258,8 @@ class PosPaymentTest extends TestCase
     {
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
+
+        $this->openCashierShift($cashier);
 
         $product = $this->createProductWithStock($store);
 
@@ -437,5 +452,39 @@ class PosPaymentTest extends TestCase
         Volt::test('pages.sales.pos')
             ->assertSee('No active payment methods available.')
             ->assertDontSee('Complete Payment');
+    }
+
+    public function test_pos_rejects_checkout_without_active_shift(): void
+    {
+        $store = $this->createStore();
+        $cashier = $this->createCashier($store);
+
+        $product = $this->createProductWithStock($store);
+
+        $sale = $this->createDraftWithProduct(
+            $cashier,
+            $product
+        );
+
+        $this->actingAs($cashier);
+
+        Volt::test('pages.sales.pos')
+            ->set('receivedAmount', '25000')
+            ->call('checkout')
+            ->assertHasErrors(['shift']);
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'status' => Sale::STATUS_DRAFT,
+            'cashier_shift_id' => null,
+        ]);
+
+        $this->assertDatabaseCount('payments', 0);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'store_id' => $store->id,
+            'product_id' => $product->id,
+            'quantity' => '10.000',
+        ]);
     }
 }

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Services\Sales\SaleCartService;
 use App\Services\Sales\SaleCheckoutService;
 use App\Services\Sales\SalesReturnService;
+use App\Services\Shifts\CashierShiftService;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -68,6 +69,11 @@ class SalesReturnTest extends TestCase
             'code' => 'cash',
             'is_active' => true,
         ]);
+
+        app(CashierShiftService::class)->open(
+            $cashier,
+            100000,
+        );
 
         $item = app(SaleCartService::class)->addItem(
             $cashier,

@@ -2,6 +2,7 @@
 
 namespace App\Services\Sales;
 
+use App\Models\CashierShift;
 use App\Models\InventoryStock;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
@@ -49,6 +50,22 @@ class SaleCheckoutService
             if (! $store || ! $store->is_active) {
                 throw ValidationException::withMessages([
                     'store' => 'Pengguna tidak memiliki outlet aktif.',
+                ]);
+            }
+
+            /*
+             * Validasi dan lock shift aktif kasir.
+             */
+            $shift = CashierShift::query()
+                ->where('user_id', $lockedUser->id)
+                ->where('store_id', $store->id)
+                ->where('status', CashierShift::STATUS_OPEN)
+                ->lockForUpdate()
+                ->first();
+
+            if (! $shift) {
+                throw ValidationException::withMessages([
+                    'shift' => 'Buka shift kasir terlebih dahulu sebelum melakukan checkout.',
                 ]);
             }
 
@@ -313,9 +330,10 @@ class SaleCheckoutService
             }
 
             /*
-             * 14. Selesaikan transaksi.
-             */
+            * 14. Selesaikan transaksi.
+            */
             $sale->update([
+                'cashier_shift_id' => $shift->id,
                 'status' => Sale::STATUS_COMPLETED,
                 'completed_at' => now(),
             ]);
@@ -323,6 +341,7 @@ class SaleCheckoutService
             return $sale->fresh([
                 'store',
                 'user',
+                'cashierShift',
                 'items',
                 'payments.paymentMethod',
             ]);
