@@ -95,6 +95,8 @@ new #[Layout('layouts.app')] class extends Component
         if (in_array($this->status, [
             Sale::STATUS_DRAFT,
             Sale::STATUS_COMPLETED,
+            Sale::STATUS_PARTIALLY_RETURNED,
+            Sale::STATUS_RETURNED,
         ], true)) {
             $query->where('status', $this->status);
         }
@@ -196,8 +198,10 @@ new #[Layout('layouts.app')] class extends Component
                     class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                 >
                     <option value="">All Statuses</option>
-                    <option value="draft">Draft</option>
-                    <option value="completed">Completed</option>
+                    <option value="{{ Sale::STATUS_DRAFT }}">Draft</option>
+                    <option value="{{ Sale::STATUS_COMPLETED }}">Completed</option>
+                    <option value="{{ Sale::STATUS_PARTIALLY_RETURNED }}">Partially Returned</option>
+                    <option value="{{ Sale::STATUS_RETURNED }}">Returned</option>
                 </select>
             </div>
 
@@ -345,15 +349,36 @@ new #[Layout('layouts.app')] class extends Component
                             </td>
 
                             <td class="whitespace-nowrap px-5 py-4 text-center">
-                                @if ($sale->status === 'completed')
-                                    <span class="inline-flex rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700">
-                                        Completed
-                                    </span>
-                                @else
-                                    <span class="inline-flex rounded-full bg-yellow-100 px-2.5 py-1 text-xs font-medium text-yellow-700">
-                                        Draft
-                                    </span>
-                                @endif
+                                @switch($sale->status)
+                                    @case(Sale::STATUS_COMPLETED)
+                                        <span class="inline-flex rounded-full bg-green-100 px-2.5 py-1 text-xs font-medium text-green-700">
+                                            Completed
+                                        </span>
+                                        @break
+
+                                    @case(Sale::STATUS_PARTIALLY_RETURNED)
+                                        <span class="inline-flex rounded-full bg-orange-100 px-2.5 py-1 text-xs font-medium text-orange-700">
+                                            Partially Returned
+                                        </span>
+                                        @break
+
+                                    @case(Sale::STATUS_RETURNED)
+                                        <span class="inline-flex rounded-full bg-red-100 px-2.5 py-1 text-xs font-medium text-red-700">
+                                            Returned
+                                        </span>
+                                        @break
+
+                                    @case(Sale::STATUS_DRAFT)
+                                        <span class="inline-flex rounded-full bg-yellow-100 px-2.5 py-1 text-xs font-medium text-yellow-700">
+                                            Draft
+                                        </span>
+                                        @break
+
+                                    @default
+                                        <span class="inline-flex rounded-full bg-gray-100 px-2.5 py-1 text-xs font-medium text-gray-700">
+                                            Unknown
+                                        </span>
+                                @endswitch
                             </td>
 
                             <td class="whitespace-nowrap px-5 py-4 text-right">
