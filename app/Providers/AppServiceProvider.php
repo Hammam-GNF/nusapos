@@ -45,6 +45,15 @@ class AppServiceProvider extends ServiceProvider
                 || $user->hasRole('admin');
         });
 
+        Gate::define('manage-payment-methods', function (User $user): bool {
+            return (
+                $user->hasRole('owner')
+                || $user->hasRole('admin')
+            ) && $user->store()
+                ->where('is_active', true)
+                ->exists();
+        });
+
         Gate::define('manage-procurement', function (User $user): bool {
             return (
                 $user->hasRole('owner')

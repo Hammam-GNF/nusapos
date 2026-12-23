@@ -21,13 +21,31 @@ class SaleCheckoutServiceTest extends TestCase
 {
     use RefreshDatabase;
 
+    private PaymentMethod $cashPaymentMethod;
+
+    private PaymentMethod $transferPaymentMethod;
+
+    private PaymentMethod $qrisPaymentMethod;
+
     protected function setUp(): void
     {
         parent::setUp();
 
-        PaymentMethod::query()->create([
+        $this->cashPaymentMethod = PaymentMethod::query()->create([
             'name' => 'Cash',
             'code' => 'cash',
+            'is_active' => true,
+        ]);
+
+        $this->transferPaymentMethod = PaymentMethod::query()->create([
+            'name' => 'Transfer',
+            'code' => 'transfer',
+            'is_active' => true,
+        ]);
+
+        $this->qrisPaymentMethod = PaymentMethod::query()->create([
+            'name' => 'QRIS',
+            'code' => 'qris',
             'is_active' => true,
         ]);
     }
@@ -81,6 +99,19 @@ class SaleCheckoutServiceTest extends TestCase
         return Sale::query()->findOrFail($item->sale_id);
     }
 
+    private function checkoutWithCash(
+        User $user,
+        int $saleId,
+        ?int $receivedAmount = null,
+    ): Sale {
+        return app(SaleCheckoutService::class)->checkout(
+            $user,
+            $saleId,
+            $this->cashPaymentMethod->id,
+            $receivedAmount,
+        );
+    }
+
     public function test_it_completes_sale_and_processes_cash_payment(): void
     {
         $store = $this->createStore();
@@ -104,7 +135,7 @@ class SaleCheckoutServiceTest extends TestCase
             'average_cost' => 7000,
         ]);
 
-        $completedSale = app(SaleCheckoutService::class)->checkout(
+        $completedSale = $this->checkoutWithCash(
             $user,
             $sale->id,
             25000
@@ -187,7 +218,7 @@ class SaleCheckoutServiceTest extends TestCase
             'subtotal' => 7501,
         ]);
 
-        $completedSale = app(SaleCheckoutService::class)->checkout(
+        $completedSale = $this->checkoutWithCash(
             $user,
             $sale->id,
             7501
@@ -249,7 +280,7 @@ class SaleCheckoutServiceTest extends TestCase
             5000
         );
 
-        $completedSale = app(SaleCheckoutService::class)->checkout(
+        $completedSale = $this->checkoutWithCash(
             $user,
             $sale->id,
             15000
@@ -281,7 +312,7 @@ class SaleCheckoutServiceTest extends TestCase
         $sale = $this->createCart($user, $product, '2');
 
         try {
-            app(SaleCheckoutService::class)->checkout(
+            $this->checkoutWithCash(
                 $user,
                 $sale->id,
                 19999
@@ -324,7 +355,7 @@ class SaleCheckoutServiceTest extends TestCase
         ]);
 
         try {
-            app(SaleCheckoutService::class)->checkout(
+            $this->checkoutWithCash(
                 $user,
                 $sale->id,
                 10000
@@ -367,7 +398,7 @@ class SaleCheckoutServiceTest extends TestCase
         ]);
 
         try {
-            app(SaleCheckoutService::class)->checkout(
+            $this->checkoutWithCash(
                 $user,
                 $sale->id,
                 20000
@@ -410,7 +441,7 @@ class SaleCheckoutServiceTest extends TestCase
         ]);
 
         try {
-            app(SaleCheckoutService::class)->checkout(
+            $this->checkoutWithCash(
                 $user,
                 $sale->id,
                 20000
@@ -450,7 +481,7 @@ class SaleCheckoutServiceTest extends TestCase
             ]);
 
         try {
-            app(SaleCheckoutService::class)->checkout(
+            $this->checkoutWithCash(
                 $user,
                 $sale->id,
                 20000
@@ -494,7 +525,7 @@ class SaleCheckoutServiceTest extends TestCase
         $sale = $this->createCart($firstUser, $product, '2');
 
         try {
-            app(SaleCheckoutService::class)->checkout(
+            $this->checkoutWithCash(
                 $secondUser,
                 $sale->id,
                 20000
@@ -532,7 +563,7 @@ class SaleCheckoutServiceTest extends TestCase
         ]);
 
         try {
-            app(SaleCheckoutService::class)->checkout(
+            $this->checkoutWithCash(
                 $user,
                 $sale->id,
                 20000
@@ -565,7 +596,7 @@ class SaleCheckoutServiceTest extends TestCase
 
         $sale = $this->createCart($user, $product, '2');
 
-        app(SaleCheckoutService::class)->checkout(
+        $this->checkoutWithCash(
             $user,
             $sale->id,
             20000
@@ -590,6 +621,310 @@ class SaleCheckoutServiceTest extends TestCase
 
         $this->assertDatabaseCount('payments', 1);
         $this->assertDatabaseCount('stock_movements', 1);
+    }
+
+    public function test_it_completes_sale_with_transfer_payment(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+
+        $product = $this->createProduct([
+            'selling_price' => 10000,
+        ]);
+
+        $stock = $this->createStock($store, $product);
+        $sale = $this->createCart($user, $product, '2');
+
+        $completedSale = app(SaleCheckoutService::class)->checkout(
+            $user,
+            $sale->id,
+            $this->transferPaymentMethod->id,
+            null,
+            '  TRF-20261223-001  ',
+        );
+
+        $this->assertSame(Sale::STATUS_COMPLETED, $completedSale->status);
+
+        $this->assertDatabaseHas('payments', [
+            'sale_id' => $sale->id,
+            'payment_method_id' => $this->transferPaymentMethod->id,
+            'amount' => 20000,
+            'received_amount' => null,
+            'change_amount' => 0,
+            'reference_number' => 'TRF-20261223-001',
+            'status' => Payment::STATUS_PAID,
+        ]);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'id' => $stock->id,
+            'quantity' => '8.000',
+        ]);
+
+        $this->assertDatabaseCount('payments', 1);
+        $this->assertDatabaseCount('stock_movements', 1);
+    }
+
+    public function test_it_completes_sale_with_qris_payment(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+
+        $product = $this->createProduct([
+            'selling_price' => 10000,
+        ]);
+
+        $stock = $this->createStock($store, $product);
+        $sale = $this->createCart($user, $product, '2');
+
+        $completedSale = app(SaleCheckoutService::class)->checkout(
+            $user,
+            $sale->id,
+            $this->qrisPaymentMethod->id,
+            null,
+            'QRIS-20261223-001',
+        );
+
+        $this->assertSame(Sale::STATUS_COMPLETED, $completedSale->status);
+
+        $this->assertDatabaseHas('payments', [
+            'sale_id' => $sale->id,
+            'payment_method_id' => $this->qrisPaymentMethod->id,
+            'amount' => 20000,
+            'received_amount' => null,
+            'change_amount' => 0,
+            'reference_number' => 'QRIS-20261223-001',
+            'status' => Payment::STATUS_PAID,
+        ]);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'id' => $stock->id,
+            'quantity' => '8.000',
+        ]);
+
+        $this->assertDatabaseCount('payments', 1);
+        $this->assertDatabaseCount('stock_movements', 1);
+    }
+
+    public function test_it_rejects_non_cash_payment_without_reference_number(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+
+        $product = $this->createProduct([
+            'selling_price' => 10000,
+        ]);
+
+        $stock = $this->createStock($store, $product);
+        $sale = $this->createCart($user, $product, '2');
+
+        foreach ([null, '', '   '] as $referenceNumber) {
+            try {
+                app(SaleCheckoutService::class)->checkout(
+                    $user,
+                    $sale->id,
+                    $this->transferPaymentMethod->id,
+                    null,
+                    $referenceNumber,
+                );
+
+                $this->fail('Expected a validation exception.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey(
+                    'reference_number',
+                    $exception->errors(),
+                );
+            }
+        }
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'status' => Sale::STATUS_DRAFT,
+        ]);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'id' => $stock->id,
+            'quantity' => '10.000',
+        ]);
+
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_it_rejects_non_cash_reference_number_longer_than_150_characters(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+
+        $product = $this->createProduct([
+            'selling_price' => 10000,
+        ]);
+
+        $stock = $this->createStock($store, $product);
+        $sale = $this->createCart($user, $product, '2');
+
+        try {
+            app(SaleCheckoutService::class)->checkout(
+                $user,
+                $sale->id,
+                $this->transferPaymentMethod->id,
+                null,
+                str_repeat('A', 151),
+            );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(
+                'reference_number',
+                $exception->errors(),
+            );
+        }
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'status' => Sale::STATUS_DRAFT,
+        ]);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'id' => $stock->id,
+            'quantity' => '10.000',
+        ]);
+
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_it_rejects_unknown_payment_method(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+
+        $product = $this->createProduct([
+            'selling_price' => 10000,
+        ]);
+
+        $stock = $this->createStock($store, $product);
+        $sale = $this->createCart($user, $product, '2');
+
+        try {
+            app(SaleCheckoutService::class)->checkout(
+                $user,
+                $sale->id,
+                999999,
+                null,
+                'REF-001',
+            );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(
+                'payment_method',
+                $exception->errors(),
+            );
+        }
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'status' => Sale::STATUS_DRAFT,
+        ]);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'id' => $stock->id,
+            'quantity' => '10.000',
+        ]);
+
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_it_rejects_checkout_when_non_cash_payment_method_is_inactive(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+
+        $product = $this->createProduct([
+            'selling_price' => 10000,
+        ]);
+
+        $stock = $this->createStock($store, $product);
+        $sale = $this->createCart($user, $product, '2');
+
+        $this->transferPaymentMethod->update([
+            'is_active' => false,
+        ]);
+
+        try {
+            app(SaleCheckoutService::class)->checkout(
+                $user,
+                $sale->id,
+                $this->transferPaymentMethod->id,
+                null,
+                'TRF-001',
+            );
+
+            $this->fail('Expected a validation exception.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(
+                'payment_method',
+                $exception->errors(),
+            );
+        }
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'status' => Sale::STATUS_DRAFT,
+        ]);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'id' => $stock->id,
+            'quantity' => '10.000',
+        ]);
+
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_it_rejects_cash_payment_with_null_or_negative_received_amount(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+
+        $product = $this->createProduct([
+            'selling_price' => 10000,
+        ]);
+
+        $stock = $this->createStock($store, $product);
+        $sale = $this->createCart($user, $product, '2');
+
+        foreach ([null, -1] as $receivedAmount) {
+            try {
+                app(SaleCheckoutService::class)->checkout(
+                    $user,
+                    $sale->id,
+                    $this->cashPaymentMethod->id,
+                    $receivedAmount,
+                );
+
+                $this->fail('Expected a validation exception.');
+            } catch (ValidationException $exception) {
+                $this->assertArrayHasKey(
+                    'received_amount',
+                    $exception->errors(),
+                );
+            }
+        }
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'status' => Sale::STATUS_DRAFT,
+        ]);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'id' => $stock->id,
+            'quantity' => '10.000',
+        ]);
+
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
     }
 
     public function test_it_rolls_back_payment_and_stock_when_stock_movement_creation_fails(): void
@@ -618,7 +953,8 @@ class SaleCheckoutServiceTest extends TestCase
             app(SaleCheckoutService::class)->checkout(
                 $user,
                 $sale->id,
-                25000
+                $this->cashPaymentMethod->id,
+                25000,
             );
 
             $this->fail('Expected a runtime exception.');

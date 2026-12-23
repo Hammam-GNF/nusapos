@@ -383,25 +383,37 @@ new #[Layout('layouts.app')] class extends Component
                         </p>
                     </div>
 
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                            Cash Received
-                        </p>
+                    @if ($this->payment->paymentMethod?->code === 'cash')
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                                Cash Received
+                            </p>
 
-                        <p class="mt-2 text-sm font-medium text-gray-900">
-                            {{ $this->formatRupiah($this->payment->received_amount) }}
-                        </p>
-                    </div>
+                            <p class="mt-2 text-sm font-medium text-gray-900">
+                                {{ $this->formatRupiah($this->payment->received_amount) }}
+                            </p>
+                        </div>
 
-                    <div>
-                        <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">
-                            Change
-                        </p>
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                                Change
+                            </p>
 
-                        <p class="mt-2 text-sm font-semibold text-green-700">
-                            {{ $this->formatRupiah($this->payment->change_amount) }}
-                        </p>
-                    </div>
+                            <p class="mt-2 text-sm font-semibold text-green-700">
+                                {{ $this->formatRupiah($this->payment->change_amount) }}
+                            </p>
+                        </div>
+                    @elseif ($this->payment->reference_number)
+                        <div>
+                            <p class="text-xs font-semibold uppercase tracking-wider text-gray-500">
+                                Reference Number
+                            </p>
+
+                            <p class="mt-2 break-all text-sm font-medium text-gray-900">
+                                {{ $this->payment->reference_number }}
+                            </p>
+                        </div>
+                    @endif
 
                     @if ($this->payment->paid_at)
                         <div>
