@@ -101,7 +101,7 @@ class ExpenseReportTest extends TestCase
             ->assertSee('Expense Transactions');
     }
 
-    public function test_admin_cannot_access_expense_report(): void
+    public function test_admin_can_access_expense_report(): void
     {
         $admin = $this->createUserWithRole(
             'admin',
@@ -110,7 +110,8 @@ class ExpenseReportTest extends TestCase
 
         $this->actingAs($admin)
             ->get(route('reports.expenses.index'))
-            ->assertForbidden();
+            ->assertOk()
+            ->assertSee('Expense Report');
     }
 
     public function test_cashier_cannot_access_expense_report(): void

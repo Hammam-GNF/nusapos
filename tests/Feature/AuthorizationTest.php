@@ -64,7 +64,7 @@ class AuthorizationTest extends TestCase
         $this->assertTrue(Gate::forUser($admin)->allows('manage-inventory'));
         $this->assertTrue(Gate::forUser($admin)->allows('view-inventory'));
         $this->assertTrue(Gate::forUser($admin)->allows('access-pos'));
-        $this->assertFalse(Gate::forUser($admin)->allows('view-reports'));
+        $this->assertTrue(Gate::forUser($admin)->allows('view-reports'));
         $this->assertTrue(Gate::forUser($admin)->allows('manage-customers'));
     }
 
