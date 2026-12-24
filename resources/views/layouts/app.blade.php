@@ -1,3 +1,44 @@
+@php
+    $pageTitles = [
+        'dashboard' => 'Dashboard',
+
+        'pos.index' => 'Point of Sale',
+        'pos.sales.*' => 'Sales History',
+        'pos.shifts.history.*' => 'Cashier Shift History',
+        'customers.*' => 'Customers',
+
+        'catalog.products.*' => 'Products',
+        'catalog.categories.*' => 'Categories',
+        'catalog.brands.*' => 'Brands',
+        'catalog.units.*' => 'Units',
+
+        'procurement.suppliers.*' => 'Suppliers',
+        'procurement.purchases.*' => 'Purchase Orders',
+        'procurement.goods-receipts.*' => 'Goods Receipts',
+
+        'inventory.movements.*' => 'Stock Movement History',
+        'inventory.adjustments.*' => 'Stock Adjustment',
+        'inventory.show' => 'Product Inventory',
+        'inventory.index' => 'Stock Overview',
+
+        'expenses.categories.*' => 'Expense Categories',
+        'expenses.index' => 'Expenses',
+
+        'reports.sales.*' => 'Sales Report',
+        'reports.inventory.*' => 'Inventory Report',
+        'reports.expenses.*' => 'Expense Report',
+        'reports.profit.*' => 'Profit Report',
+
+        'payment-methods.*' => 'Payment Methods',
+        'profile' => 'Profile',
+    ];
+
+    $pageTitle = collect($pageTitles)
+        ->first(
+            fn ($title, $route) => request()->routeIs($route)
+        ) ?? 'NusaPOS';
+@endphp
+
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
     <head>
@@ -69,27 +110,15 @@
                                 {{ $header }}
                             @else
                                 <h1 class="truncate text-lg font-semibold text-gray-800">
-                                    {{ str(request()->route()?->getName() ?? 'Dashboard')->afterLast('.')->headline() }}
+                                    {{ $pageTitle }}
                                 </h1>
                             @endisset
                         </div>
                     </div>
 
-                    {{-- User Information --}}
-                    <div class="ml-4 hidden items-center gap-3 sm:flex">
-                        <div class="text-right">
-                            <p class="text-sm font-medium text-gray-800">
-                                {{ auth()->user()->name }}
-                            </p>
-
-                            <p class="text-xs text-gray-500">
-                                {{ auth()->user()->email }}
-                            </p>
-                        </div>
-
-                        <div class="flex h-9 w-9 items-center justify-center rounded-full bg-indigo-100 text-sm font-semibold uppercase text-indigo-700">
-                            {{ substr(auth()->user()->name, 0, 1) }}
-                        </div>
+                    {{-- Account Menu --}}
+                    <div class="ml-4">
+                        <livewire:layout.navigation />
                     </div>
                 </header>
 
