@@ -168,6 +168,9 @@ Route::middleware([
 
     Volt::route('expenses', 'pages.reports.expenses.index')
         ->name('expenses.index');
+
+    Volt::route('profit', 'pages.reports.profit.index')
+    ->name('profit.index');
 });
 
 Route::view('profile', 'profile')

@@ -616,6 +616,34 @@ new class extends Component
 
                     <span>Expense Report</span>
                 </a>
+
+                {{-- Profit Report --}}
+                <a
+                    href="{{ route('reports.profit.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('reports.profit.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('reports.profit.*'),
+                    ])
+                >
+                    <svg
+                        class="h-5 w-5 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M3 17l6-6 4 4 8-9m-6 0h6v6"
+                        />
+                    </svg>
+
+                    <span>Profit Report</span>
+                </a>
             </div>
         @endcan
     </nav>
