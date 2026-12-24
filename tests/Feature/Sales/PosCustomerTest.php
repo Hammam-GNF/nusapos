@@ -8,6 +8,7 @@ use App\Models\Sale;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Sales\SaleCartService;
+use App\Services\Shifts\CashierShiftService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use Livewire\Volt\Volt;
@@ -48,10 +49,20 @@ class PosCustomerTest extends TestCase
             ->getOrCreateDraft($user);
     }
 
+    private function openCashierShift(User $user): void
+    {
+        app(CashierShiftService::class)->open(
+            $user,
+            100000
+        );
+    }
+
     public function test_owner_can_access_pos_customer_features(): void
     {
         $store = $this->createStore();
         $owner = $this->createUserWithRole($store, 'owner');
+
+        $this->openCashierShift($owner);
 
         $this->actingAs($owner);
 
@@ -66,6 +77,8 @@ class PosCustomerTest extends TestCase
         $store = $this->createStore();
         $admin = $this->createUserWithRole($store, 'admin');
 
+        $this->openCashierShift($admin);
+
         $this->actingAs($admin);
 
         Volt::test('pages.sales.pos')
@@ -76,6 +89,8 @@ class PosCustomerTest extends TestCase
     {
         $store = $this->createStore();
         $cashier = $this->createUserWithRole($store, 'cashier');
+
+        $this->openCashierShift($cashier);
 
         $this->actingAs($cashier);
 
@@ -97,6 +112,8 @@ class PosCustomerTest extends TestCase
         Customer::factory()->create([
             'name' => 'Siti Aminah',
         ]);
+
+        $this->openCashierShift($cashier);
 
         $this->actingAs($cashier);
 
@@ -121,6 +138,8 @@ class PosCustomerTest extends TestCase
             'phone' => '089876543210',
         ]);
 
+        $this->openCashierShift($cashier);
+
         $this->actingAs($cashier);
 
         Volt::test('pages.sales.pos')
@@ -144,6 +163,8 @@ class PosCustomerTest extends TestCase
             'email' => 'siti@example.com',
         ]);
 
+        $this->openCashierShift($cashier);
+
         $this->actingAs($cashier);
 
         Volt::test('pages.sales.pos')
@@ -162,6 +183,8 @@ class PosCustomerTest extends TestCase
         $customer = Customer::factory()->create([
             'name' => 'Budi Santoso',
         ]);
+
+        $this->openCashierShift($cashier);
 
         $this->actingAs($cashier);
 
@@ -190,6 +213,8 @@ class PosCustomerTest extends TestCase
         $sale->update([
             'customer_id' => $customer->id,
         ]);
+
+        $this->openCashierShift($cashier);
 
         $this->actingAs($cashier);
 
@@ -229,6 +254,8 @@ class PosCustomerTest extends TestCase
 
         $sale = $this->createDraft($owner);
 
+        $this->openCashierShift($owner);
+
         $this->actingAs($owner);
 
         Volt::test('pages.sales.pos')
@@ -263,6 +290,8 @@ class PosCustomerTest extends TestCase
         $admin = $this->createUserWithRole($store, 'admin');
 
         $sale = $this->createDraft($admin);
+
+        $this->openCashierShift($admin);
 
         $this->actingAs($admin);
 
@@ -321,6 +350,8 @@ class PosCustomerTest extends TestCase
     {
         $store = $this->createStore();
         $owner = $this->createUserWithRole($store, 'owner');
+
+        $this->openCashierShift($owner);
 
         $this->actingAs($owner);
 

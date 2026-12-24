@@ -2,16 +2,19 @@
 
 namespace Tests\Feature\Sales;
 
+use App\Models\CashierShift;
 use App\Models\InventoryStock;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
 use App\Models\Product;
+use App\Models\Role;
 use App\Models\Sale;
 use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Sales\SaleCartService;
 use App\Services\Sales\SaleCheckoutService;
+use App\Services\Shifts\CashierShiftService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -61,9 +64,23 @@ class SaleCheckoutServiceTest extends TestCase
 
     private function createUser(Store $store): User
     {
-        return User::factory()->create([
+        $role = Role::query()->firstOrCreate(
+            ['slug' => 'cashier'],
+            ['name' => 'Cashier'],
+        );
+
+        $user = User::factory()->create([
             'store_id' => $store->id,
+            'role_id' => $role->id,
+            'email_verified_at' => now(),
         ]);
+
+        app(CashierShiftService::class)->open(
+            $user,
+            100000,
+        );
+
+        return $user;
     }
 
     private function createProduct(array $attributes = []): Product
@@ -146,6 +163,31 @@ class SaleCheckoutServiceTest extends TestCase
         $this->assertSame(0, $completedSale->discount_amount);
         $this->assertSame(20000, $completedSale->total_amount);
         $this->assertNotNull($completedSale->completed_at);
+
+        $shift = CashierShift::query()
+            ->where('user_id', $user->id)
+            ->where('store_id', $store->id)
+            ->where('status', CashierShift::STATUS_OPEN)
+            ->firstOrFail();
+
+        $this->assertSame(
+            $shift->id,
+            $completedSale->cashier_shift_id,
+        );
+
+        $this->assertTrue(
+            $completedSale->relationLoaded('cashierShift'),
+        );
+
+        $this->assertTrue(
+            $completedSale->cashierShift->is($shift),
+        );
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'cashier_shift_id' => $shift->id,
+            'status' => Sale::STATUS_COMPLETED,
+        ]);
 
         $this->assertDatabaseHas('payments', [
             'sale_id' => $sale->id,
@@ -968,6 +1010,7 @@ class SaleCheckoutServiceTest extends TestCase
         $this->assertDatabaseHas('sales', [
             'id' => $sale->id,
             'status' => Sale::STATUS_DRAFT,
+            'cashier_shift_id' => null,
             'subtotal' => 20000,
             'total_amount' => 20000,
             'completed_at' => null,
@@ -987,5 +1030,185 @@ class SaleCheckoutServiceTest extends TestCase
 
         $this->assertDatabaseCount('payments', 0);
         $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_it_rejects_checkout_without_an_active_shift(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+
+        $product = $this->createProduct([
+            'selling_price' => 10000,
+        ]);
+
+        $stock = $this->createStock($store, $product);
+        $sale = $this->createCart($user, $product, '2');
+
+        $shiftService = app(CashierShiftService::class);
+
+        $shift = $shiftService->getActiveShift($user);
+
+        $this->assertNotNull($shift);
+
+        $shift->update([
+            'status' => CashierShift::STATUS_CLOSED,
+        ]);
+
+        $this->assertNull(
+            $shiftService->getActiveShift($user)
+        );
+
+        try {
+            $this->checkoutWithCash(
+                $user,
+                $sale->id,
+                20000,
+            );
+
+            $this->fail('Checkout without an active shift was accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('shift', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'status' => Sale::STATUS_DRAFT,
+            'cashier_shift_id' => null,
+            'completed_at' => null,
+        ]);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'id' => $stock->id,
+            'quantity' => '10.000',
+        ]);
+
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_it_rejects_checkout_when_only_another_users_shift_is_open(): void
+    {
+        $store = $this->createStore();
+
+        $user = $this->createUser($store);
+        $otherUser = $this->createUser($store);
+
+        $shiftService = app(CashierShiftService::class);
+
+        $userShift = $shiftService->getActiveShift($user);
+        $otherShift = $shiftService->getActiveShift($otherUser);
+
+        $this->assertNotNull($userShift);
+        $this->assertNotNull($otherShift);
+
+        $product = $this->createProduct([
+            'selling_price' => 10000,
+        ]);
+
+        $stock = $this->createStock($store, $product);
+        $sale = $this->createCart($user, $product, '2');
+
+        $userShift->update([
+            'status' => CashierShift::STATUS_CLOSED,
+        ]);
+
+        $this->assertNull(
+            $shiftService->getActiveShift($user)
+        );
+
+        $this->assertNotNull(
+            $shiftService->getActiveShift($otherUser)
+        );
+
+        try {
+            $this->checkoutWithCash(
+                $user,
+                $sale->id,
+                20000,
+            );
+
+            $this->fail('Another users shift was accepted.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey('shift', $exception->errors());
+        }
+
+        $this->assertDatabaseHas('cashier_shifts', [
+            'id' => $otherShift->id,
+            'user_id' => $otherUser->id,
+            'status' => CashierShift::STATUS_OPEN,
+        ]);
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'status' => Sale::STATUS_DRAFT,
+            'cashier_shift_id' => null,
+        ]);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'id' => $stock->id,
+            'quantity' => '10.000',
+        ]);
+
+        $this->assertDatabaseCount('payments', 0);
+        $this->assertDatabaseCount('stock_movements', 0);
+    }
+
+    public function test_it_links_cash_and_non_cash_sales_to_the_active_shift(): void
+    {
+        $store = $this->createStore();
+        $user = $this->createUser($store);
+
+        $shiftService = app(CashierShiftService::class);
+        $shift = $shiftService->getActiveShift($user);
+
+        $this->assertNotNull($shift);
+
+        $product = $this->createProduct([
+            'selling_price' => 10000,
+        ]);
+
+        $this->createStock($store, $product);
+
+        $cashSale = $this->createCart($user, $product, '2');
+
+        $completedCashSale = $this->checkoutWithCash(
+            $user,
+            $cashSale->id,
+            25000,
+        );
+
+        $transferSale = $this->createCart($user, $product, '1');
+
+        $completedTransferSale = app(SaleCheckoutService::class)
+            ->checkout(
+                $user,
+                $transferSale->id,
+                $this->transferPaymentMethod->id,
+                null,
+                'TRF-SHIFT-001',
+            );
+
+        $this->assertSame(
+            $shift->id,
+            $completedCashSale->cashier_shift_id,
+        );
+
+        $this->assertSame(
+            $shift->id,
+            $completedTransferSale->cashier_shift_id,
+        );
+
+        $closedShift = $shiftService->close(
+            $user,
+            $shift->id,
+            120000,
+        );
+
+        $this->assertSame(120000, $closedShift->expected_balance);
+        $this->assertSame(120000, $closedShift->actual_balance);
+        $this->assertSame(0, $closedShift->difference);
+
+        $this->assertDatabaseCount('payments', 2);
+        $this->assertDatabaseCount('stock_movements', 2);
     }
 }

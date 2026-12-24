@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sales;
 
+use App\Models\CashierShift;
 use App\Models\InventoryStock;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
@@ -12,6 +13,7 @@ use App\Models\StockMovement;
 use App\Models\Store;
 use App\Models\User;
 use App\Services\Sales\SaleCartService;
+use App\Services\Shifts\CashierShiftService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Volt\Volt;
 use Tests\TestCase;
@@ -81,6 +83,14 @@ class PosPaymentTest extends TestCase
         ]);
     }
 
+    private function openCashierShift(User $cashier): void
+    {
+        app(CashierShiftService::class)->open(
+            $cashier,
+            100000
+        );
+    }
+
     private function createProductWithStock(
         Store $store,
         int $sellingPrice = 10000,
@@ -120,6 +130,8 @@ class PosPaymentTest extends TestCase
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
 
+        $this->openCashierShift($cashier);
+
         $inactiveMethod = $this->createPaymentMethod(
             'Inactive Method',
             'inactive',
@@ -145,6 +157,8 @@ class PosPaymentTest extends TestCase
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
 
+        $this->openCashierShift($cashier);
+
         $this->actingAs($cashier);
 
         Volt::test('pages.sales.pos')
@@ -157,6 +171,8 @@ class PosPaymentTest extends TestCase
     {
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
+
+        $this->openCashierShift($cashier);
 
         $product = $this->createProductWithStock($store);
 
@@ -208,6 +224,8 @@ class PosPaymentTest extends TestCase
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
 
+        $this->openCashierShift($cashier);
+
         $product = $this->createProductWithStock($store);
 
         $sale = $this->createDraftWithProduct(
@@ -245,6 +263,8 @@ class PosPaymentTest extends TestCase
     {
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
+
+        $this->openCashierShift($cashier);
 
         $product = $this->createProductWithStock($store);
 
@@ -284,6 +304,8 @@ class PosPaymentTest extends TestCase
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
 
+        $this->openCashierShift($cashier);
+
         $product = $this->createProductWithStock($store);
 
         $sale = $this->createDraftWithProduct(
@@ -320,6 +342,8 @@ class PosPaymentTest extends TestCase
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
 
+        $this->openCashierShift($cashier);
+
         $product = $this->createProductWithStock($store);
 
         $sale = $this->createDraftWithProduct(
@@ -349,6 +373,8 @@ class PosPaymentTest extends TestCase
     {
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
+
+        $this->openCashierShift($cashier);
 
         $product = $this->createProductWithStock($store);
 
@@ -432,10 +458,102 @@ class PosPaymentTest extends TestCase
         $store = $this->createStore();
         $cashier = $this->createCashier($store);
 
+        $this->openCashierShift($cashier);
+
         $this->actingAs($cashier);
 
         Volt::test('pages.sales.pos')
             ->assertSee('No active payment methods available.')
             ->assertDontSee('Complete Payment');
+    }
+
+    public function test_pos_rejects_checkout_without_active_shift(): void
+    {
+        $store = $this->createStore();
+        $cashier = $this->createCashier($store);
+
+        $this->openCashierShift($cashier);
+
+        $product = $this->createProductWithStock($store);
+
+        $sale = $this->createDraftWithProduct(
+            $cashier,
+            $product
+        );
+
+        $shiftService = app(CashierShiftService::class);
+        $activeShift = $shiftService->getActiveShift($cashier);
+
+        $this->assertNotNull($activeShift);
+
+        $activeShift->update([
+            'status' => CashierShift::STATUS_CLOSED,
+        ]);
+
+        $this->assertNull(
+            $shiftService->getActiveShift($cashier)
+        );
+
+        $this->actingAs($cashier);
+
+        Volt::test('pages.sales.pos')
+            ->set('receivedAmount', '25000')
+            ->call('checkout')
+            ->assertHasErrors(['shift']);
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $sale->id,
+            'status' => Sale::STATUS_DRAFT,
+            'cashier_shift_id' => null,
+        ]);
+
+        $this->assertDatabaseCount('payments', 0);
+
+        $this->assertDatabaseHas('inventory_stocks', [
+            'store_id' => $store->id,
+            'product_id' => $product->id,
+            'quantity' => '10.000',
+        ]);
+    }
+
+    public function test_pos_requires_open_shift_before_showing_workspace(): void
+    {
+        $store = $this->createStore();
+        $cashier = $this->createCashier($store);
+
+        $this->actingAs($cashier);
+
+        Volt::test('pages.sales.pos')
+            ->assertSee('Cash Register Shift')
+            ->assertSee('Shift Closed')
+            ->assertSee('Open Shift')
+            ->assertDontSee('Complete Payment');
+
+        $this->assertDatabaseCount('cashier_shifts', 0);
+    }
+
+    public function test_cashier_can_open_shift_from_pos(): void
+    {
+        $store = $this->createStore();
+        $cashier = $this->createCashier($store);
+
+        $this->actingAs($cashier);
+
+        Volt::test('pages.sales.pos')
+            ->assertSee('Shift Closed')
+            ->set('openingBalance', '100000')
+            ->call('openShift')
+            ->assertHasNoErrors()
+            ->assertDontSee('Shift Closed')
+            ->assertSee('Transfer');
+
+        $this->assertDatabaseHas('cashier_shifts', [
+            'store_id' => $store->id,
+            'user_id' => $cashier->id,
+            'status' => 'open',
+            'opening_balance' => 100000,
+        ]);
+
+        $this->assertDatabaseCount('cashier_shifts', 1);
     }
 }

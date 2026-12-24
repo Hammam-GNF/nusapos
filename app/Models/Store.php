@@ -64,4 +64,9 @@ class Store extends Model
             'is_active' => 'boolean',
         ];
     }
+
+    public function cashierShifts(): HasMany
+    {
+        return $this->hasMany(CashierShift::class);
+    }
 }
