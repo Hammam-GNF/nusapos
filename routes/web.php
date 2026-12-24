@@ -14,7 +14,7 @@ Route::middleware([
         ->name('store.setup');
 });
 
-Route::view('dashboard', 'dashboard')
+Volt::route('dashboard', 'pages.dashboard.index')
     ->middleware([
         'auth',
         'store.setup.complete',
