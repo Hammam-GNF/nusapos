@@ -165,6 +165,9 @@ Route::middleware([
 
     Volt::route('inventory', 'pages.reports.inventory.index')
         ->name('inventory.index');
+
+    Volt::route('expenses', 'pages.reports.expenses.index')
+        ->name('expenses.index');
 });
 
 Route::view('profile', 'profile')
