@@ -588,6 +588,34 @@ new class extends Component
 
                     <span>Inventory Report</span>
                 </a>
+
+                {{-- Expense Report --}}
+                <a
+                    href="{{ route('reports.expenses.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('reports.expenses.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('reports.expenses.*'),
+                    ])
+                >
+                    <svg
+                        class="h-5 w-5 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 7h6M9 11h6M9 15h3"
+                        />
+                    </svg>
+
+                    <span>Expense Report</span>
+                </a>
             </div>
         @endcan
     </nav>
