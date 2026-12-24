@@ -72,7 +72,8 @@ class AuthenticationTest extends TestCase
 
         $response
             ->assertOk()
-            ->assertSeeVolt('layout.sidebar');
+            ->assertSeeVolt('layout.sidebar')
+            ->assertSeeVolt('layout.navigation');
     }
 
     public function test_users_can_logout(): void
@@ -81,7 +82,7 @@ class AuthenticationTest extends TestCase
 
         $this->actingAs($user);
 
-        $component = Volt::test('layout.sidebar');
+        $component = Volt::test('layout.navigation');
 
         $component->call('logout');
 
