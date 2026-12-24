@@ -141,6 +141,16 @@ Route::middleware([
     });
 });
 
+Route::middleware([
+    'auth',
+    'store.setup.complete',
+    'verified',
+    'can:view-reports',
+])->prefix('reports')->name('reports.')->group(function () {
+    Volt::route('sales', 'pages.reports.sales.index')
+        ->name('sales.index');
+});
+
 Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');

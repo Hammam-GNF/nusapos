@@ -460,6 +460,42 @@ new class extends Component
                 @endcan
             </div>
         @endcan
+
+        {{-- Reports --}}
+        @can('view-reports')
+            <div>
+                <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Reports
+                </p>
+
+                <a
+                    href="{{ route('reports.sales.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('reports.sales.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('reports.sales.*'),
+                    ])
+                >
+                    <svg
+                        class="h-5 w-5 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M4 20h16M7 16v-5m5 5V5m5 11V8"
+                        />
+                    </svg>
+
+                    <span>Sales Report</span>
+                </a>
+            </div>
+        @endcan
     </nav>
 
     {{-- Account --}}
