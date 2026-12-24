@@ -91,7 +91,7 @@ class SalesReportTest extends TestCase
             ->assertSee('Daily Sales Breakdown');
     }
 
-    public function test_admin_cannot_access_sales_report(): void
+    public function test_admin_can_access_sales_report(): void
     {
         $admin = $this->createUserWithRole(
             'admin',
@@ -100,7 +100,7 @@ class SalesReportTest extends TestCase
 
         $this->actingAs($admin)
             ->get(route('reports.sales.index'))
-            ->assertForbidden();
+            ->assertOk();
     }
 
     public function test_cashier_cannot_access_sales_report(): void

@@ -50,13 +50,16 @@ class InventoryReportTest extends TestCase
             ->assertSee('Inventory Value');
     }
 
-    public function test_admin_cannot_access_inventory_report(): void
+    public function test_admin_can_access_inventory_report(): void
     {
         $admin = $this->createUser('admin');
 
         $this->actingAs($admin)
             ->get(route('reports.inventory.index'))
-            ->assertForbidden();
+            ->assertOk()
+            ->assertSee('Inventory Report')
+            ->assertSee('Inventory Breakdown')
+            ->assertSee('Inventory Value');
     }
 
     public function test_cashier_cannot_access_inventory_report(): void
