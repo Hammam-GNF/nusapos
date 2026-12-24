@@ -468,6 +468,7 @@ new class extends Component
                     Reports
                 </p>
 
+                {{-- Sales Report --}}
                 <a
                     href="{{ route('reports.sales.index') }}"
                     wire:navigate
@@ -493,6 +494,34 @@ new class extends Component
                     </svg>
 
                     <span>Sales Report</span>
+                </a>
+
+                {{-- Inventory Report --}}
+                <a
+                    href="{{ route('reports.inventory.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('reports.inventory.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('reports.inventory.*'),
+                    ])
+                >
+                    <svg
+                        class="h-5 w-5 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M4 7.5 12 3l8 4.5v9L12 21l-8-4.5v-9ZM12 12l8-4.5M12 12v9m0-9L4 7.5"
+                        />
+                    </svg>
+
+                    <span>Inventory Report</span>
                 </a>
             </div>
         @endcan

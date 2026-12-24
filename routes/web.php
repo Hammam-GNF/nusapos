@@ -149,6 +149,9 @@ Route::middleware([
 ])->prefix('reports')->name('reports.')->group(function () {
     Volt::route('sales', 'pages.reports.sales.index')
         ->name('sales.index');
+
+    Volt::route('inventory', 'pages.reports.inventory.index')
+        ->name('inventory.index');
 });
 
 Route::view('profile', 'profile')
