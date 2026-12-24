@@ -131,6 +131,14 @@ Route::middleware([
 
     Volt::route('/sales/{sale}', 'pages.sales.history.show')
         ->name('sales.show');
+
+    Route::middleware('can:view-cashier-shifts')->group(function () {
+        Volt::route('/shifts/history', 'pages.shifts.history.index')
+            ->name('shifts.history.index');
+
+        Volt::route('/shifts/history/{cashierShift}', 'pages.shifts.history.show')
+            ->name('shifts.history.show');
+    });
 });
 
 Route::view('profile', 'profile')

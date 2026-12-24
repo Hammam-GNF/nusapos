@@ -101,6 +101,13 @@ class AppServiceProvider extends ServiceProvider
                 ->exists();
         });
 
+        Gate::define('view-cashier-shifts', function (User $user): bool {
+            return $user->hasRole('owner')
+                && $user->store()
+                    ->where('is_active', true)
+                    ->exists();
+        });
+
         Gate::define('view-reports', function (User $user): bool {
             return $user->hasRole('owner')
                 || $user->hasRole('admin');
