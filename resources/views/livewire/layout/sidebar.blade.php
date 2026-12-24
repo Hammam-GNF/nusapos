@@ -428,6 +428,36 @@ new class extends Component
 
                     <span>Sales History</span>
                 </a>
+
+                {{-- Cashier Shift History --}}
+                @can('view-cashier-shifts')
+                    <a
+                        href="{{ route('pos.shifts.history.index') }}"
+                        wire:navigate
+                        @click="$dispatch('close-sidebar')"
+                        @class([
+                            'mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                            'bg-indigo-600 text-white' => request()->routeIs('pos.shifts.history.*'),
+                            'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('pos.shifts.history.*'),
+                        ])
+                    >
+                        <svg
+                            class="h-5 w-5 shrink-0"
+                            fill="none"
+                            stroke="currentColor"
+                            viewBox="0 0 24 24"
+                        >
+                            <path
+                                stroke-linecap="round"
+                                stroke-linejoin="round"
+                                stroke-width="1.8"
+                                d="M12 8v4l3 2M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
+                            />
+                        </svg>
+
+                        <span>Cashier Shift History</span>
+                    </a>
+                @endcan
             </div>
         @endcan
     </nav>
