@@ -33,4 +33,9 @@ class PaymentMethod extends Model
             'is_active' => 'boolean',
         ];
     }
+
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
 }

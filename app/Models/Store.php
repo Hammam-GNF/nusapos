@@ -69,4 +69,14 @@ class Store extends Model
     {
         return $this->hasMany(CashierShift::class);
     }
+
+    public function expenseCategories(): HasMany
+    {
+        return $this->hasMany(ExpenseCategory::class);
+    }
+
+    public function expenses(): HasMany
+    {
+        return $this->hasMany(Expense::class);
+    }
 }

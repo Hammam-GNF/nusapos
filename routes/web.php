@@ -145,6 +145,19 @@ Route::middleware([
     'auth',
     'store.setup.complete',
     'verified',
+    'can:manage-expenses',
+])->prefix('expenses')->name('expenses.')->group(function () {
+    Volt::route('/', 'pages.expenses.index')
+        ->name('index');
+
+    Volt::route('categories', 'pages.expenses.categories.index')
+        ->name('categories.index');
+});
+
+Route::middleware([
+    'auth',
+    'store.setup.complete',
+    'verified',
     'can:view-reports',
 ])->prefix('reports')->name('reports.')->group(function () {
     Volt::route('sales', 'pages.reports.sales.index')

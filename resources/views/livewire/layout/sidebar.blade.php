@@ -376,6 +376,71 @@ new class extends Component
             </div>
         @endcan
 
+        {{-- Expense Management --}}
+        @can('manage-expenses')
+            <div>
+                <p class="mb-2 px-3 text-xs font-semibold uppercase tracking-wider text-gray-500">
+                    Expense Management
+                </p>
+
+                {{-- Expenses --}}
+                <a
+                    href="{{ route('expenses.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('expenses.index'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('expenses.index'),
+                    ])
+                >
+                    <svg
+                        class="h-5 w-5 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M6 3h12v18l-3-2-3 2-3-2-3 2V3ZM9 7h6M9 11h6M9 15h3"
+                        />
+                    </svg>
+
+                    <span>Expenses</span>
+                </a>
+
+                {{-- Expense Categories --}}
+                <a
+                    href="{{ route('expenses.categories.index') }}"
+                    wire:navigate
+                    @click="$dispatch('close-sidebar')"
+                    @class([
+                        'mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition',
+                        'bg-indigo-600 text-white' => request()->routeIs('expenses.categories.*'),
+                        'text-gray-300 hover:bg-gray-800 hover:text-white' => ! request()->routeIs('expenses.categories.*'),
+                    ])
+                >
+                    <svg
+                        class="h-5 w-5 shrink-0"
+                        fill="none"
+                        stroke="currentColor"
+                        viewBox="0 0 24 24"
+                    >
+                        <path
+                            stroke-linecap="round"
+                            stroke-linejoin="round"
+                            stroke-width="1.8"
+                            d="M4 5.25h16v13.5H4v-13.5ZM4 9h16M8 14h4"
+                        />
+                    </svg>
+
+                    <span>Expense Categories</span>
+                </a>
+            </div>
+        @endcan
+
         {{-- Sales --}}
         @can('access-pos')
             <div>

@@ -114,5 +114,14 @@ class AppServiceProvider extends ServiceProvider
                     ->where('is_active', true)
                     ->exists();
         });
+
+        Gate::define('manage-expenses', function (User $user): bool {
+            return (
+                $user->hasRole('owner')
+                || $user->hasRole('admin')
+            ) && $user->store()
+                ->where('is_active', true)
+                ->exists();
+        });
     }
 }
