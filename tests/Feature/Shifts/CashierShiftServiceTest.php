@@ -3,9 +3,12 @@
 namespace Tests\Feature\Shifts;
 
 use App\Models\CashierShift;
+use App\Models\Product;
 use App\Models\Role;
+use App\Models\Sale;
 use App\Models\Store;
 use App\Models\User;
+use App\Services\Sales\SaleCartService;
 use App\Services\Shifts\CashierShiftService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -597,5 +600,136 @@ class CashierShiftServiceTest extends TestCase
             CashierShift::STATUS_CLOSED,
             $closedShift->status
         );
+    }
+
+    public function test_cashier_cannot_close_shift_with_pending_cart(): void
+    {
+        $shift = $this->service->open(
+            $this->cashier,
+            100000
+        );
+
+        $cartService = app(SaleCartService::class);
+
+        $draft = $cartService->getOrCreateDraft($this->cashier);
+
+        $product = Product::factory()->create();
+
+        $draft->items()->create([
+            'product_id' => $product->id,
+            'product_name' => 'Test Product',
+            'sku' => 'TEST-SHIFT-001',
+            'quantity' => '1.000',
+            'unit_price' => 25000,
+            'unit_cost' => 15000,
+            'discount_amount' => 0,
+            'subtotal' => 25000,
+        ]);
+
+        try {
+            $this->service->close(
+                $this->cashier,
+                $shift->id,
+                100000
+            );
+
+            $this->fail('Shift with a pending cart was closed.');
+        } catch (ValidationException $exception) {
+            $this->assertArrayHasKey(
+                'shift',
+                $exception->errors()
+            );
+        }
+
+        $this->assertDatabaseHas('cashier_shifts', [
+            'id' => $shift->id,
+            'status' => CashierShift::STATUS_OPEN,
+            'closed_at' => null,
+        ]);
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $draft->id,
+            'status' => Sale::STATUS_DRAFT,
+        ]);
+    }
+
+    public function test_cashier_can_close_shift_with_empty_draft(): void
+    {
+        $shift = $this->service->open(
+            $this->cashier,
+            100000
+        );
+
+        $draft = app(SaleCartService::class)
+            ->getOrCreateDraft($this->cashier);
+
+        $this->assertFalse($draft->items()->exists());
+
+        $closedShift = $this->service->close(
+            $this->cashier,
+            $shift->id,
+            100000
+        );
+
+        $this->assertSame(
+            CashierShift::STATUS_CLOSED,
+            $closedShift->status
+        );
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $draft->id,
+            'status' => Sale::STATUS_DRAFT,
+        ]);
+    }
+
+    public function test_another_cashiers_draft_does_not_block_shift_closing(): void
+    {
+        $secondCashier = $this->createUser(
+            $this->store,
+            'cashier'
+        );
+
+        $shift = $this->service->open(
+            $this->cashier,
+            100000
+        );
+
+        $this->service->open(
+            $secondCashier,
+            200000
+        );
+
+        $draft = app(SaleCartService::class)
+            ->getOrCreateDraft($secondCashier);
+
+        $product = Product::factory()->create();
+
+        $draft->items()->create([
+            'product_id' => $product->id,
+            'product_name' => 'Other Cashier Product',
+            'sku' => 'TEST-SHIFT-002',
+            'quantity' => '1.000',
+            'unit_price' => 25000,
+            'unit_cost' => 15000,
+            'discount_amount' => 0,
+            'subtotal' => 25000,
+        ]);
+
+        $closedShift = $this->service->close(
+            $this->cashier,
+            $shift->id,
+            100000
+        );
+
+        $this->assertSame(
+            CashierShift::STATUS_CLOSED,
+            $closedShift->status
+        );
+
+        $this->assertDatabaseHas('sales', [
+            'id' => $draft->id,
+            'user_id' => $secondCashier->id,
+            'status' => Sale::STATUS_DRAFT,
+        ]);
     }
 }

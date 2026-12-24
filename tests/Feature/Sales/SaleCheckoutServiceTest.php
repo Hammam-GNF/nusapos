@@ -1050,10 +1050,12 @@ class SaleCheckoutServiceTest extends TestCase
 
         $this->assertNotNull($shift);
 
-        $shiftService->close(
-            $user,
-            $shift->id,
-            100000,
+        $shift->update([
+            'status' => CashierShift::STATUS_CLOSED,
+        ]);
+
+        $this->assertNull(
+            $shiftService->getActiveShift($user)
         );
 
         try {
@@ -1106,10 +1108,16 @@ class SaleCheckoutServiceTest extends TestCase
         $stock = $this->createStock($store, $product);
         $sale = $this->createCart($user, $product, '2');
 
-        $shiftService->close(
-            $user,
-            $userShift->id,
-            100000,
+        $userShift->update([
+            'status' => CashierShift::STATUS_CLOSED,
+        ]);
+
+        $this->assertNull(
+            $shiftService->getActiveShift($user)
+        );
+
+        $this->assertNotNull(
+            $shiftService->getActiveShift($otherUser)
         );
 
         try {

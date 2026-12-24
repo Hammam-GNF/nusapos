@@ -4,6 +4,7 @@ namespace App\Services\Shifts;
 
 use App\Models\CashierShift;
 use App\Models\Payment;
+use App\Models\Sale;
 use App\Models\Store;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -111,6 +112,19 @@ class CashierShiftService
             if ($shift->status !== CashierShift::STATUS_OPEN) {
                 throw ValidationException::withMessages([
                     'shift' => 'Shift sudah ditutup.',
+                ]);
+            }
+
+            $hasPendingDraft = Sale::query()
+                ->where('user_id', $lockedUser->id)
+                ->where('store_id', $store->id)
+                ->where('status', Sale::STATUS_DRAFT)
+                ->whereHas('items')
+                ->exists();
+
+            if ($hasPendingDraft) {
+                throw ValidationException::withMessages([
+                    'shift' => 'Selesaikan atau kosongkan keranjang sebelum menutup shift.',
                 ]);
             }
 

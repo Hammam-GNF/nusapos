@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Sales;
 
+use App\Models\CashierShift;
 use App\Models\InventoryStock;
 use App\Models\Payment;
 use App\Models\PaymentMethod;
@@ -485,10 +486,12 @@ class PosPaymentTest extends TestCase
 
         $this->assertNotNull($activeShift);
 
-        $shiftService->close(
-            $cashier,
-            $activeShift->id,
-            100000
+        $activeShift->update([
+            'status' => CashierShift::STATUS_CLOSED,
+        ]);
+
+        $this->assertNull(
+            $shiftService->getActiveShift($cashier)
         );
 
         $this->actingAs($cashier);

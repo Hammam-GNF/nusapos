@@ -1003,10 +1003,12 @@ class SaleCartServiceTest extends TestCase
             ->where('status', CashierShift::STATUS_OPEN)
             ->firstOrFail();
 
-        app(CashierShiftService::class)->close(
-            $user,
-            $shift->id,
-            0
+        $shift->update([
+            'status' => CashierShift::STATUS_CLOSED,
+        ]);
+
+        $this->assertNull(
+            app(CashierShiftService::class)->getActiveShift($user)
         );
 
         $operations = [
