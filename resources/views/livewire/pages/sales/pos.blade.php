@@ -44,6 +44,10 @@ new #[Layout('layouts.app')] class extends Component
 
     public string $openingBalance = '';
 
+    public string $actualBalance = '';
+
+    public string $closingNotes = '';
+
     /**
      * Initialize the active draft for the authenticated cashier.
      */
@@ -99,6 +103,73 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'shift-success',
             'Shift berhasil dibuka.'
+        );
+    }
+
+    /**
+     * Close the current cashier shift.
+     */
+    public function closeShift(
+        CashierShiftService $shiftService
+    ): void {
+        Gate::authorize('access-pos');
+
+        $this->resetValidation();
+
+        $this->actualBalance = trim($this->actualBalance);
+        $this->closingNotes = trim($this->closingNotes);
+
+        if (! preg_match('/^\d{1,14}$/D', $this->actualBalance)) {
+            $this->addError(
+                'actualBalance',
+                'Saldo aktual wajib berupa angka Rupiah tanpa desimal.'
+            );
+
+            return;
+        }
+
+        if (mb_strlen($this->closingNotes) > 1000) {
+            $this->addError(
+                'closingNotes',
+                'Catatan maksimal 1000 karakter.'
+            );
+
+            return;
+        }
+
+        $shift = $shiftService->getActiveShift(auth()->user());
+
+        if (! $shift) {
+            $this->addError(
+                'closeShift',
+                'Tidak ada shift aktif untuk ditutup.'
+            );
+
+            return;
+        }
+
+        try {
+            $shiftService->close(
+                auth()->user(),
+                $shift->id,
+                (int) $this->actualBalance,
+                $this->closingNotes
+            );
+        } catch (\Illuminate\Validation\ValidationException $exception) {
+            $this->addError(
+                'closeShift',
+                $exception->validator->errors()->first()
+            );
+
+            return;
+        }
+
+        $this->reset('actualBalance', 'closingNotes');
+        $this->resetValidation();
+
+        session()->flash(
+            'shift-success',
+            'Shift berhasil ditutup.'
         );
     }
 
@@ -665,6 +736,84 @@ new #[Layout('layouts.app')] class extends Component
                     </p>
                 </div>
             </div>
+
+            <form
+                wire:submit="closeShift"
+                class="mt-4 space-y-4"
+            >
+                <div>
+                    <label
+                        for="shift-actual-balance"
+                        class="mb-1 block text-sm font-medium text-gray-700"
+                    >
+                        Actual Balance (Rp)
+                    </label>
+
+                    <input
+                        wire:model="actualBalance"
+                        id="shift-actual-balance"
+                        type="number"
+                        min="0"
+                        max="99999999999999"
+                        step="1"
+                        inputmode="numeric"
+                        placeholder="Enter actual cash balance"
+                        required
+                        class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:max-w-sm"
+                    >
+
+                    @error('actualBalance')
+                        <p class="mt-1 text-xs text-red-600">
+                            {{ $message }}
+                        </p>
+                    @enderror
+                </div>
+
+                <div>
+                    <label
+                        for="shift-closing-notes"
+                        class="mb-1 block text-sm font-medium text-gray-700"
+                    >
+                        Closing Notes (Optional)
+                    </label>
+
+                    <textarea
+                        wire:model="closingNotes"
+                        id="shift-closing-notes"
+                        rows="3"
+                        maxlength="1000"
+                        placeholder="Enter closing notes"
+                        class="w-full rounded-lg border-gray-300 text-sm shadow-sm focus:border-indigo-500 focus:ring-indigo-500 sm:max-w-sm"
+                    ></textarea>
+
+                    @error('closingNotes')
+                        <p class="mt-1 text-xs text-red-600">
+                            {{ $message }}
+                        </p>
+                    @enderror
+                </div>
+
+                @error('closeShift')
+                    <p role="alert" class="text-sm text-red-600">
+                        {{ $message }}
+                    </p>
+                @enderror
+
+                <button
+                    type="submit"
+                    wire:loading.attr="disabled"
+                    wire:target="closeShift"
+                    class="inline-flex items-center justify-center rounded-lg bg-red-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                    <span wire:loading.remove wire:target="closeShift">
+                        Close Shift
+                    </span>
+
+                    <span wire:loading wire:target="closeShift">
+                        Closing...
+                    </span>
+                </button>
+            </form>
         @else
             <form
                 wire:submit="openShift"
