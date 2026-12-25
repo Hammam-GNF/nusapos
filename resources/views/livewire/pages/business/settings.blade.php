@@ -72,7 +72,7 @@ new #[Layout('layouts.app')] class extends Component
 
         session()->flash(
             'success',
-            'Pengaturan bisnis berhasil diperbarui.'
+            'Business settings updated successfully.'
         );
     }
 }; ?>
@@ -82,11 +82,11 @@ new #[Layout('layouts.app')] class extends Component
     {{-- Page Heading --}}
     <div>
         <h2 class="text-2xl font-semibold text-gray-900">
-            Pengaturan Bisnis
+            Business Settings
         </h2>
 
         <p class="mt-1 text-sm text-gray-600">
-            Kelola informasi profil toko yang digunakan dalam NusaPOS.
+            Manage the store profile information used in NusaPOS.
         </p>
     </div>
 
@@ -105,11 +105,11 @@ new #[Layout('layouts.app')] class extends Component
 
         <div class="mb-5">
             <h3 class="text-lg font-semibold text-gray-900">
-                Profil Toko
+                Store Profile
             </h3>
 
             <p class="mt-1 text-sm text-gray-500">
-                Perbarui informasi toko dan zona waktu operasional.
+                Update store information and the operational time zone.
             </p>
         </div>
 
@@ -122,7 +122,7 @@ new #[Layout('layouts.app')] class extends Component
                 <div>
                     <x-input-label
                         for="name"
-                        value="Nama Toko"
+                        value="Store Name"
                     />
 
                     <x-text-input
@@ -130,7 +130,7 @@ new #[Layout('layouts.app')] class extends Component
                         id="name"
                         type="text"
                         class="mt-1 block w-full"
-                        placeholder="Masukkan nama toko"
+                        placeholder="Enter store name"
                         required
                         maxlength="255"
                     />
@@ -145,7 +145,7 @@ new #[Layout('layouts.app')] class extends Component
                 <div>
                     <x-input-label
                         for="storeCode"
-                        value="Kode Toko"
+                        value="Store Code"
                     />
 
                     <x-text-input
@@ -157,7 +157,7 @@ new #[Layout('layouts.app')] class extends Component
                     />
 
                     <p class="mt-2 text-xs text-gray-500">
-                        Kode toko merupakan identitas tetap dan tidak dapat diubah melalui halaman ini.
+                        The store code is a permanent identifier and cannot be changed on this page.
                     </p>
                 </div>
 
@@ -167,7 +167,7 @@ new #[Layout('layouts.app')] class extends Component
             <div>
                 <x-input-label
                     for="address"
-                    value="Alamat Toko"
+                    value="Store Address"
                 />
 
                 <textarea
@@ -175,7 +175,7 @@ new #[Layout('layouts.app')] class extends Component
                     id="address"
                     rows="3"
                     class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
-                    placeholder="Masukkan alamat toko"
+                    placeholder="Enter store address"
                 ></textarea>
 
                 <x-input-error
@@ -191,7 +191,7 @@ new #[Layout('layouts.app')] class extends Component
                 <div>
                     <x-input-label
                         for="phone"
-                        value="Nomor Telepon"
+                        value="Phone Number"
                     />
 
                     <x-text-input
@@ -199,7 +199,7 @@ new #[Layout('layouts.app')] class extends Component
                         id="phone"
                         type="text"
                         class="mt-1 block w-full"
-                        placeholder="Masukkan nomor telepon"
+                        placeholder="Enter phone number"
                         maxlength="30"
                     />
 
@@ -213,7 +213,7 @@ new #[Layout('layouts.app')] class extends Component
                 <div>
                     <x-input-label
                         for="email"
-                        value="Email Toko"
+                        value="Store Email"
                     />
 
                     <x-text-input
@@ -221,7 +221,7 @@ new #[Layout('layouts.app')] class extends Component
                         id="email"
                         type="email"
                         class="mt-1 block w-full"
-                        placeholder="Masukkan alamat email toko"
+                        placeholder="Enter store email address"
                         maxlength="255"
                     />
 
@@ -237,7 +237,7 @@ new #[Layout('layouts.app')] class extends Component
             <div>
                 <x-input-label
                     for="timezone"
-                    value="Zona Waktu"
+                    value="Time Zone"
                 />
 
                 <select
@@ -274,11 +274,11 @@ new #[Layout('layouts.app')] class extends Component
                     wire:target="save"
                 >
                     <span wire:loading.remove wire:target="save">
-                        Simpan Perubahan
+                        Save Changes
                     </span>
 
                     <span wire:loading wire:target="save">
-                        Menyimpan...
+                        Saving...
                     </span>
                 </x-primary-button>
 

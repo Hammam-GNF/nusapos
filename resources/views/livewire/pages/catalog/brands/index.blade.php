@@ -66,8 +66,8 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'success',
             $this->brandId
-                ? 'Brand berhasil diperbarui.'
-                : 'Brand berhasil ditambahkan.'
+                ? 'Brand updated successfully.'
+                : 'Brand added successfully.'
         );
 
         $this->resetForm();
@@ -107,8 +107,8 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'success',
             $brand->is_active
-                ? 'Brand berhasil diaktifkan.'
-                : 'Brand berhasil dinonaktifkan.'
+                ? 'Brand activated successfully.'
+                : 'Brand deactivated successfully.'
         );
     }
 

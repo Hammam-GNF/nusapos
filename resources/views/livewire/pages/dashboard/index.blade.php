@@ -50,19 +50,19 @@ new #[Layout('layouts.app')] class extends Component
         @endif
 
         <p class="mt-1 text-sm text-gray-600">
-            Selamat datang, {{ auth()->user()->name }}.
+            Welcome, {{ auth()->user()->name }}.
         </p>
     </div>
 
     @if (! $this->dashboard['has_active_store'])
         <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 class="font-semibold text-gray-900">
-                Outlet belum tersedia
+                Store Unavailable
             </h2>
 
             <p class="mt-2 text-sm text-gray-600">
-                Data dashboard belum dapat ditampilkan karena outlet belum aktif
-                atau belum terhubung dengan akun ini.
+                Dashboard data is unavailable because the store is inactive
+                or is not assigned to this account.
             </p>
         </div>
     @else
@@ -70,13 +70,13 @@ new #[Layout('layouts.app')] class extends Component
         @if (! $this->isCashier && $this->dashboard['sales'] !== null)
             <section class="space-y-3">
                 <h2 class="text-lg font-semibold text-gray-900">
-                    Ringkasan Outlet
+                    Store Overview
                 </h2>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
                     <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <p class="text-sm text-gray-600">
-                            Penjualan Bersih Hari Ini
+                            Today's Net Sales
                         </p>
 
                         <p class="mt-2 text-2xl font-semibold text-gray-900">
@@ -86,7 +86,7 @@ new #[Layout('layouts.app')] class extends Component
 
                     <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <p class="text-sm text-gray-600">
-                            Transaksi Hari Ini
+                            Today's Transactions
                         </p>
 
                         <p class="mt-2 text-2xl font-semibold text-gray-900">
@@ -97,7 +97,7 @@ new #[Layout('layouts.app')] class extends Component
                     @if ($this->dashboard['expenses'] !== null)
                         <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                             <p class="text-sm text-gray-600">
-                                Pengeluaran Hari Ini
+                                Today's Expenses
                             </p>
 
                             <p class="mt-2 text-2xl font-semibold text-gray-900">
@@ -109,7 +109,7 @@ new #[Layout('layouts.app')] class extends Component
                     @if ($this->dashboard['inventory'] !== null)
                         <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                             <p class="text-sm text-gray-600">
-                                Nilai Inventaris
+                                Inventory Value
                             </p>
 
                             <p class="mt-2 text-2xl font-semibold text-gray-900">
@@ -123,17 +123,17 @@ new #[Layout('layouts.app')] class extends Component
             @if ($this->dashboard['inventory'] !== null)
                 <section class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
                     <h2 class="text-lg font-semibold text-gray-900">
-                        Ringkasan Stok
+                        Stock Overview
                     </h2>
 
                     <p class="mt-1 text-sm text-gray-600">
-                        Kondisi stok produk aktif dengan ambang stok rendah 5.
+                        Stock status for active products with a low-stock threshold of 5.
                     </p>
 
                     <div class="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
                         <div class="rounded-lg bg-gray-50 p-4">
                             <p class="text-sm text-gray-600">
-                                Stok Aman
+                                Healthy Stock
                             </p>
 
                             <p class="mt-1 text-xl font-semibold text-gray-900">
@@ -143,7 +143,7 @@ new #[Layout('layouts.app')] class extends Component
 
                         <div class="rounded-lg bg-gray-50 p-4">
                             <p class="text-sm text-gray-600">
-                                Stok Rendah
+                                Low Stock
                             </p>
 
                             <p class="mt-1 text-xl font-semibold text-amber-600">
@@ -153,7 +153,7 @@ new #[Layout('layouts.app')] class extends Component
 
                         <div class="rounded-lg bg-gray-50 p-4">
                             <p class="text-sm text-gray-600">
-                                Stok Habis
+                                Out of Stock
                             </p>
 
                             <p class="mt-1 text-xl font-semibold text-red-600">
@@ -169,13 +169,13 @@ new #[Layout('layouts.app')] class extends Component
         @if ($this->isCashier)
             <section class="space-y-3">
                 <h2 class="text-lg font-semibold text-gray-900">
-                    Ringkasan Kasir
+                    Cashier Overview
                 </h2>
 
                 <div class="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3">
                     <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <p class="text-sm text-gray-600">
-                            Penjualan Saya Hari Ini
+                            My Sales Today
                         </p>
 
                         <p class="mt-2 text-2xl font-semibold text-gray-900">
@@ -185,7 +185,7 @@ new #[Layout('layouts.app')] class extends Component
 
                     <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <p class="text-sm text-gray-600">
-                            Transaksi Saya Hari Ini
+                            My Transactions Today
                         </p>
 
                         <p class="mt-2 text-2xl font-semibold text-gray-900">
@@ -195,21 +195,21 @@ new #[Layout('layouts.app')] class extends Component
 
                     <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                         <p class="text-sm text-gray-600">
-                            Status Shift
+                            Shift Status
                         </p>
 
                         @if ($this->dashboard['active_shift'])
                             <p class="mt-2 text-lg font-semibold text-green-600">
-                                Shift Terbuka
+                                Shift Open
                             </p>
 
                             <p class="mt-1 text-sm text-gray-500">
-                                Dibuka:
+                                Opened:
                                 {{ \Illuminate\Support\Carbon::parse($this->dashboard['active_shift']->opened_at)->format('d/m/Y H:i') }}
                             </p>
                         @else
                             <p class="mt-2 text-lg font-semibold text-gray-700">
-                                Tidak Ada Shift Aktif
+                                No Active Shift
                             </p>
                         @endif
                     </div>
@@ -220,7 +220,7 @@ new #[Layout('layouts.app')] class extends Component
         {{-- Quick access --}}
         <section class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
             <h2 class="text-lg font-semibold text-gray-900">
-                Akses Cepat
+                Quick Access
             </h2>
 
             <div class="mt-4 flex flex-wrap gap-3">
@@ -229,14 +229,14 @@ new #[Layout('layouts.app')] class extends Component
                         href="{{ route('pos.index') }}"
                         class="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
                     >
-                        Buka POS
+                        Open POS
                     </a>
 
                     <a
                         href="{{ route('pos.sales.index') }}"
                         class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                     >
-                        Riwayat Penjualan
+                        Sales History
                     </a>
                 @endcan
 
@@ -245,14 +245,14 @@ new #[Layout('layouts.app')] class extends Component
                         href="{{ route('reports.sales.index') }}"
                         class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                     >
-                        Laporan Penjualan
+                        Sales Report
                     </a>
 
                     <a
                         href="{{ route('reports.profit.index') }}"
                         class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                     >
-                        Laporan Laba
+                        Profit Report
                     </a>
                 @endcan
 
@@ -261,7 +261,7 @@ new #[Layout('layouts.app')] class extends Component
                         href="{{ route('inventory.index') }}"
                         class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                     >
-                        Inventaris
+                        Inventory
                     </a>
                 @endcan
 
@@ -270,7 +270,7 @@ new #[Layout('layouts.app')] class extends Component
                         href="{{ route('expenses.index') }}"
                         class="rounded-lg border border-gray-300 px-4 py-2 text-sm font-medium text-gray-700 hover:bg-gray-50"
                     >
-                        Pengeluaran
+                        Expenses
                     </a>
                 @endcan
             </div>

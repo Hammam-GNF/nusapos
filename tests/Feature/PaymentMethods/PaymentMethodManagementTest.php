@@ -261,7 +261,7 @@ class PaymentMethodManagementTest extends TestCase
         Volt::test('pages.payment-methods.index')
             ->call('toggleStatus', $paymentMethod->id)
             ->assertHasNoErrors()
-            ->assertSee('Minimal satu metode pembayaran harus tetap aktif.');
+            ->assertSee('At least one payment method must remain active.');
 
         $this->assertDatabaseHas('payment_methods', [
             'id' => $paymentMethod->id,

@@ -68,8 +68,8 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'success',
             $this->unitId
-                ? 'Satuan berhasil diperbarui.'
-                : 'Satuan berhasil ditambahkan.'
+                ? 'Unit updated successfully.'
+                : 'Unit added successfully.'
         );
 
         $this->resetForm();

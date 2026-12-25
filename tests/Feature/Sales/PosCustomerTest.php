@@ -269,7 +269,7 @@ class PosCustomerTest extends TestCase
             ->call('createCustomer')
             ->assertHasNoErrors()
             ->assertSee('Budi Santoso')
-            ->assertSee('Customer berhasil ditambahkan dan dipilih untuk transaksi.');
+            ->assertSee('Customer added and selected for this sale.');
 
         $customer = Customer::query()
             ->where('name', 'Budi Santoso')

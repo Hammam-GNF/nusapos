@@ -47,7 +47,7 @@ new #[Layout('layouts.app')] class extends Component
 
             session()->flash(
                 'success',
-                'Metode pembayaran berhasil diperbarui.'
+                'Payment method updated successfully.'
             );
         } else {
             $code = Str::slug($validated['name']);
@@ -55,7 +55,7 @@ new #[Layout('layouts.app')] class extends Component
             if ($code === '') {
                 $this->addError(
                     'name',
-                    'Nama metode pembayaran tidak dapat digunakan.'
+                    'The payment method name cannot be used.'
                 );
 
                 return;
@@ -64,7 +64,7 @@ new #[Layout('layouts.app')] class extends Component
             if (mb_strlen($code) > 50) {
                 $this->addError(
                     'name',
-                    'Nama metode pembayaran menghasilkan kode lebih dari 50 karakter.'
+                    'The payment method name generates a code exceeding 50 characters.'
                 );
 
                 return;
@@ -73,7 +73,7 @@ new #[Layout('layouts.app')] class extends Component
             if (PaymentMethod::where('code', $code)->exists()) {
                 $this->addError(
                     'name',
-                    'Metode pembayaran dengan nama tersebut sudah tersedia atau memiliki kode yang sama.'
+                    'A payment method with this name or code already exists.'
                 );
 
                 return;
@@ -87,7 +87,7 @@ new #[Layout('layouts.app')] class extends Component
 
             session()->flash(
                 'success',
-                'Metode pembayaran berhasil ditambahkan.'
+                'Payment method added successfully.'
             );
         }
 
@@ -126,7 +126,7 @@ new #[Layout('layouts.app')] class extends Component
             if ($activePaymentMethodsCount <= 1) {
                 session()->flash(
                     'error',
-                    'Minimal satu metode pembayaran harus tetap aktif.'
+                    'At least one payment method must remain active.'
                 );
 
                 return;
@@ -140,8 +140,8 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'success',
             $paymentMethod->is_active
-                ? 'Metode pembayaran berhasil diaktifkan.'
-                : 'Metode pembayaran berhasil dinonaktifkan.'
+                ? 'Payment method activated successfully.'
+                : 'Payment method deactivated successfully.'
         );
     }
 

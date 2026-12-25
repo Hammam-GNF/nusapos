@@ -125,7 +125,7 @@ new #[Layout('layouts.app')] class extends Component
                     for="dateFrom"
                     class="mb-1.5 block text-sm font-medium text-gray-700"
                 >
-                    Date From
+                    Start Date
                 </label>
 
                 <input
@@ -147,7 +147,7 @@ new #[Layout('layouts.app')] class extends Component
                     for="dateTo"
                     class="mb-1.5 block text-sm font-medium text-gray-700"
                 >
-                    Date To
+                    End Date
                 </label>
 
                 <input
@@ -250,7 +250,7 @@ new #[Layout('layouts.app')] class extends Component
 
             <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
                 <p class="text-sm font-medium text-gray-600">
-                    Average Transaction
+                    Average Transaction Value
                 </p>
 
                 <p class="mt-2 text-2xl font-semibold text-gray-900">

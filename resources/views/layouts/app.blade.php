@@ -30,7 +30,7 @@
         'reports.profit.*' => 'Profit Report',
 
         'payment-methods.*' => 'Payment Methods',
-        'business.settings' => 'Pengaturan Bisnis',
+        'business.settings' => 'Business Settings',
         'profile' => 'Profile',
     ];
 
@@ -142,7 +142,7 @@
 
                                     const timezone = @js(config('app.timezone'));
 
-                                    this.dateText = new Intl.DateTimeFormat('id-ID', {
+                                    this.dateText = new Intl.DateTimeFormat('en-GB', {
                                         timeZone: timezone,
                                         weekday: 'long',
                                         day: 'numeric',
@@ -150,7 +150,7 @@
                                         year: 'numeric'
                                     }).format(now);
 
-                                    this.timeText = new Intl.DateTimeFormat('id-ID', {
+                                    this.timeText = new Intl.DateTimeFormat('en-GB', {
                                         timeZone: timezone,
                                         hour: '2-digit',
                                         minute: '2-digit',

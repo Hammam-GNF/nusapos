@@ -42,7 +42,7 @@ class BusinessSettingsTest extends TestCase
         $this->actingAs($owner)
             ->get(route('business.settings'))
             ->assertOk()
-            ->assertSee('Pengaturan Bisnis')
+            ->assertSee('Business Settings')
             ->assertSee($owner->store->name)
             ->assertSee($owner->store->code);
     }
@@ -80,7 +80,7 @@ class BusinessSettingsTest extends TestCase
             ->set('timezone', 'Asia/Makassar')
             ->call('save')
             ->assertHasNoErrors()
-            ->assertSee('Pengaturan bisnis berhasil diperbarui.');
+            ->assertSee('Business settings updated successfully.');
 
         $this->assertDatabaseHas('stores', [
             'id' => $store->id,

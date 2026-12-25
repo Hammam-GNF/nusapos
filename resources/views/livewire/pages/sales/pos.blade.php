@@ -86,7 +86,7 @@ new #[Layout('layouts.app')] class extends Component
         if (! preg_match('/^\d{1,14}$/D', $this->openingBalance)) {
             $this->addError(
                 'openingBalance',
-                'Modal awal wajib berupa angka Rupiah tanpa desimal.'
+                'The opening balance must be a whole number in Rupiah.'
             );
 
             return;
@@ -102,7 +102,7 @@ new #[Layout('layouts.app')] class extends Component
 
         session()->flash(
             'shift-success',
-            'Shift berhasil dibuka.'
+            'Shift opened successfully.'
         );
     }
 
@@ -122,7 +122,7 @@ new #[Layout('layouts.app')] class extends Component
         if (! preg_match('/^\d{1,14}$/D', $this->actualBalance)) {
             $this->addError(
                 'actualBalance',
-                'Saldo aktual wajib berupa angka Rupiah tanpa desimal.'
+                'The actual balance must be a whole number in Rupiah.'
             );
 
             return;
@@ -131,7 +131,7 @@ new #[Layout('layouts.app')] class extends Component
         if (mb_strlen($this->closingNotes) > 1000) {
             $this->addError(
                 'closingNotes',
-                'Catatan maksimal 1000 karakter.'
+                'The notes must not exceed 1000 characters.'
             );
 
             return;
@@ -142,7 +142,7 @@ new #[Layout('layouts.app')] class extends Component
         if (! $shift) {
             $this->addError(
                 'closeShift',
-                'Tidak ada shift aktif untuk ditutup.'
+                'There is no active shift to close.'
             );
 
             return;
@@ -169,7 +169,7 @@ new #[Layout('layouts.app')] class extends Component
 
         session()->flash(
             'shift-success',
-            'Shift berhasil ditutup.'
+            'Shift closed successfully.'
         );
     }
 
@@ -213,7 +213,7 @@ new #[Layout('layouts.app')] class extends Component
         $sale = $this->currentSale();
 
         if ($sale->status !== Sale::STATUS_DRAFT) {
-            $this->addError('customer', 'Transaksi ini sudah selesai.');
+            $this->addError('customer', 'This sale has already been completed.');
 
             return;
         }
@@ -238,7 +238,7 @@ new #[Layout('layouts.app')] class extends Component
         $sale = $this->currentSale();
 
         if ($sale->status !== Sale::STATUS_DRAFT) {
-            $this->addError('customer', 'Transaksi ini sudah selesai.');
+            $this->addError('customer', 'This sale has already been completed.');
 
             return;
         }
@@ -267,7 +267,7 @@ new #[Layout('layouts.app')] class extends Component
         $sale = $this->currentSale();
 
         if ($sale->status !== Sale::STATUS_DRAFT) {
-            $this->addError('customer', 'Transaksi ini sudah selesai.');
+            $this->addError('customer', 'This sale has already been completed.');
 
             return;
         }
@@ -281,11 +281,11 @@ new #[Layout('layouts.app')] class extends Component
             'newCustomerPhone' => ['nullable', 'string', 'max:30'],
             'newCustomerEmail' => ['nullable', 'email', 'max:255'],
         ], [
-            'newCustomerName.required' => 'Nama customer wajib diisi.',
-            'newCustomerName.max' => 'Nama customer maksimal 255 karakter.',
-            'newCustomerPhone.max' => 'Nomor telepon maksimal 30 karakter.',
-            'newCustomerEmail.email' => 'Format email tidak valid.',
-            'newCustomerEmail.max' => 'Email maksimal 255 karakter.',
+            'newCustomerName.required' => 'The customer name is required.',
+            'newCustomerName.max' => 'The customer name must not exceed 255 characters.',
+            'newCustomerPhone.max' => 'The phone number must not exceed 30 characters.',
+            'newCustomerEmail.email' => 'The email format is invalid.',
+            'newCustomerEmail.max' => 'The email address must not exceed 255 characters.',
         ]);
 
         DB::transaction(function () use ($validated, $cartService, $sale): void {
@@ -313,7 +313,7 @@ new #[Layout('layouts.app')] class extends Component
 
         session()->flash(
             'success',
-            'Customer berhasil ditambahkan dan dipilih untuk transaksi.'
+            'Customer added and selected for this sale.'
         );
     }
 
@@ -386,7 +386,7 @@ new #[Layout('layouts.app')] class extends Component
         $sale = $this->currentSale();
 
         if ($sale->status !== Sale::STATUS_DRAFT) {
-            $this->addError('sale', 'Transaksi ini sudah selesai.');
+            $this->addError('sale', 'This sale has already been completed.');
 
             return;
         }
@@ -414,7 +414,7 @@ new #[Layout('layouts.app')] class extends Component
         $sale = $this->currentSale();
 
         if ($sale->status !== Sale::STATUS_DRAFT) {
-            $this->addError('sale', 'Transaksi ini sudah selesai.');
+            $this->addError('sale', 'This sale has already been completed.');
 
             return;
         }
@@ -444,7 +444,7 @@ new #[Layout('layouts.app')] class extends Component
         $sale = $this->currentSale();
 
         if ($sale->status !== Sale::STATUS_DRAFT) {
-            $this->addError('sale', 'Transaksi ini sudah selesai.');
+            $this->addError('sale', 'This sale has already been completed.');
 
             return;
         }
@@ -469,7 +469,7 @@ new #[Layout('layouts.app')] class extends Component
         $sale = $this->currentSale();
 
         if ($sale->status !== Sale::STATUS_DRAFT) {
-            $this->addError('sale', 'Transaksi ini sudah selesai.');
+            $this->addError('sale', 'This sale has already been completed.');
 
             return;
         }
@@ -507,7 +507,7 @@ new #[Layout('layouts.app')] class extends Component
         $sale = $this->currentSale();
 
         if ($sale->status !== Sale::STATUS_DRAFT) {
-            $this->addError('sale', 'Transaksi ini sudah selesai.');
+            $this->addError('sale', 'This sale has already been completed.');
 
             return;
         }
@@ -520,7 +520,7 @@ new #[Layout('layouts.app')] class extends Component
         if (! $paymentMethod) {
             $this->addError(
                 'paymentMethodId',
-                'Pilih metode pembayaran yang masih aktif.'
+                'Select an active payment method.'
             );
 
             return;
@@ -535,7 +535,7 @@ new #[Layout('layouts.app')] class extends Component
             if (! preg_match('/^\d{1,14}$/D', $received)) {
                 $this->addError(
                     'receivedAmount',
-                    'Masukkan nominal uang yang diterima dalam Rupiah.'
+                    'Enter the amount received in whole Rupiah.'
                 );
 
                 return;
@@ -548,7 +548,7 @@ new #[Layout('layouts.app')] class extends Component
             if ($reference === '') {
                 $this->addError(
                     'referenceNumber',
-                    'Nomor referensi pembayaran wajib diisi.'
+                    'The payment reference number is required.'
                 );
 
                 return;
@@ -557,7 +557,7 @@ new #[Layout('layouts.app')] class extends Component
             if (mb_strlen($reference) > 150) {
                 $this->addError(
                     'referenceNumber',
-                    'Nomor referensi maksimal 150 karakter.'
+                    'The payment reference number must not exceed 150 characters.'
                 );
 
                 return;
@@ -896,7 +896,7 @@ new #[Layout('layouts.app')] class extends Component
     @if ($errors->any())
         <div class="rounded-lg border border-red-200 bg-red-50 p-4">
             <p class="text-sm font-medium text-red-800">
-                Ada masalah saat memproses transaksi.
+                An error occurred while processing the sale.
             </p>
 
             <ul class="mt-2 list-inside list-disc space-y-1 text-sm text-red-700">
@@ -928,7 +928,7 @@ new #[Layout('layouts.app')] class extends Component
                     </h3>
 
                     <p class="mt-1 text-sm text-green-800">
-                        Invoice {{ $sale->invoice_number }} berhasil dibayar.
+                        Invoice {{ $sale->invoice_number }} has been paid successfully.
                     </p>
 
                     @if ($sale->payments->isNotEmpty())

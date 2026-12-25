@@ -87,8 +87,8 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'success',
             $isUpdating
-                ? 'Pelanggan berhasil diperbarui.'
-                : 'Pelanggan berhasil ditambahkan.'
+                ? 'Customer updated successfully.'
+                : 'Customer added successfully.'
         );
 
         $this->resetForm();
@@ -155,7 +155,7 @@ new #[Layout('layouts.app')] class extends Component
 
         session()->flash(
             'success',
-            'Pelanggan berhasil dihapus. Riwayat transaksi tetap tersimpan.'
+            'Customer deleted successfully. Transaction history has been preserved.'
         );
 
         $this->resetPage();

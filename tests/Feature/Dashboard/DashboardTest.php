@@ -88,13 +88,13 @@ class DashboardTest extends TestCase
         $this->actingAs($this->owner)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Ringkasan Outlet')
-            ->assertSee('Penjualan Bersih Hari Ini')
-            ->assertSee('Pengeluaran Hari Ini')
-            ->assertSee('Nilai Inventaris')
-            ->assertSee('Ringkasan Stok')
-            ->assertSee('Laporan Penjualan')
-            ->assertDontSee('Ringkasan Kasir');
+            ->assertSee('Store Overview')
+            ->assertSee("Today's Net Sales", false)
+            ->assertSee("Today's Expenses", false)
+            ->assertSee('Inventory Value')
+            ->assertSee('Stock Overview')
+            ->assertSee('Sales Report')
+            ->assertDontSee('Cashier Overview');
     }
 
     public function test_admin_can_access_dashboard(): void
@@ -102,11 +102,11 @@ class DashboardTest extends TestCase
         $this->actingAs($this->admin)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Ringkasan Outlet')
-            ->assertSee('Pengeluaran Hari Ini')
-            ->assertSee('Nilai Inventaris')
-            ->assertSee('Ringkasan Stok')
-            ->assertDontSee('Ringkasan Kasir');
+            ->assertSee('Store Overview')
+            ->assertSee("Today's Expenses", false)
+            ->assertSee('Inventory Value')
+            ->assertSee('Stock Overview')
+            ->assertDontSee('Cashier Overview');
     }
 
     public function test_cashier_only_sees_cashier_dashboard(): void
@@ -114,17 +114,17 @@ class DashboardTest extends TestCase
         $this->actingAs($this->cashier)
             ->get(route('dashboard'))
             ->assertOk()
-            ->assertSee('Ringkasan Kasir')
-            ->assertSee('Penjualan Saya Hari Ini')
-            ->assertSee('Transaksi Saya Hari Ini')
-            ->assertSee('Status Shift')
-            ->assertSee('Buka POS')
-            ->assertSee('Riwayat Penjualan')
-            ->assertDontSee('Ringkasan Outlet')
-            ->assertDontSee('Pengeluaran Hari Ini')
-            ->assertDontSee('Nilai Inventaris')
-            ->assertDontSee('Laporan Penjualan')
-            ->assertDontSee('Laporan Laba');
+            ->assertSee('Cashier Overview')
+            ->assertSee('My Sales Today')
+            ->assertSee('My Transactions Today')
+            ->assertSee('Shift Status')
+            ->assertSee('Open POS')
+            ->assertSee('Sales History')
+            ->assertDontSee('Store Overview')
+            ->assertDontSee("Today's Expenses", false)
+            ->assertDontSee('Inventory Value')
+            ->assertDontSee('Sales Report')
+            ->assertDontSee('Profit Report');
     }
 
     public function test_guest_is_redirected_to_login(): void

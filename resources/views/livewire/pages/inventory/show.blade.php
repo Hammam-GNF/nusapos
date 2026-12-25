@@ -177,7 +177,7 @@ new #[Layout('layouts.app')] class extends Component
                         </dt>
 
                         <dd class="mt-1 text-sm font-medium text-gray-900">
-                            {{ $product->barcode ?: 'Not Available' }}
+                            {{ $product->barcode ?: 'Not available' }}
                         </dd>
                     </div>
 
@@ -197,7 +197,7 @@ new #[Layout('layouts.app')] class extends Component
                         </dt>
 
                         <dd class="mt-1 text-sm font-medium text-gray-900">
-                            {{ $product->brand?->name ?? 'No Brand' }}
+                            {{ $product->brand?->name ?? 'No brand' }}
                         </dd>
                     </div>
 
@@ -207,7 +207,7 @@ new #[Layout('layouts.app')] class extends Component
                         </dt>
 
                         <dd class="mt-1 text-sm font-medium text-gray-900">
-                            {{ $product->unit?->name ?? 'Not Available' }}
+                            {{ $product->unit?->name ?? 'Not available' }}
                             @if ($product->unit?->abbreviation)
                                 ({{ $product->unit->abbreviation }})
                             @endif
@@ -391,7 +391,7 @@ new #[Layout('layouts.app')] class extends Component
                     </dt>
 
                     <dd class="mt-1 text-sm font-medium text-gray-900">
-                        {{ $inventoryStock->updated_at?->format('d M Y, H:i') ?? 'Not Available' }}
+                        {{ $inventoryStock->updated_at?->format('d M Y, H:i') ?? 'Not available' }}
                     </dd>
                 </div>
 
@@ -401,7 +401,7 @@ new #[Layout('layouts.app')] class extends Component
                     </dt>
 
                     <dd class="mt-1 text-sm font-medium text-gray-900">
-                        {{ $inventoryStock->created_at?->format('d M Y, H:i') ?? 'Not Available' }}
+                        {{ $inventoryStock->created_at?->format('d M Y, H:i') ?? 'Not available' }}
                     </dd>
                 </div>
 

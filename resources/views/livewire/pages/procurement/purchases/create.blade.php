@@ -101,41 +101,41 @@ new #[Layout('layouts.app')] class extends Component
     protected function messages(): array
     {
         return [
-            'supplier_id.required' => 'Silakan pilih supplier terlebih dahulu.',
-            'supplier_id.integer' => 'Supplier yang dipilih tidak valid.',
-            'supplier_id.exists' => 'Supplier tidak ditemukan atau sudah tidak aktif.',
+            'supplier_id.required' => 'Please select a supplier.',
+            'supplier_id.integer' => 'The selected supplier is invalid.',
+            'supplier_id.exists' => 'The supplier was not found or is inactive.',
 
-            'purchase_date.required' => 'Tanggal pembelian wajib diisi.',
-            'purchase_date.date_format' => 'Format tanggal pembelian tidak valid.',
+            'purchase_date.required' => 'The purchase date is required.',
+            'purchase_date.date_format' => 'The purchase date format is invalid.',
 
-            'notes.string' => 'Catatan harus berupa teks.',
-            'notes.max' => 'Catatan maksimal 5.000 karakter.',
+            'notes.string' => 'Notes must be text.',
+            'notes.max' => 'Notes may not exceed 5,000 characters.',
 
-            'discount_amount.required' => 'Diskon wajib diisi. Masukkan 0 jika tidak ada diskon.',
-            'discount_amount.integer' => 'Diskon harus berupa angka bulat.',
-            'discount_amount.min' => 'Diskon tidak boleh kurang dari 0.',
-            'discount_amount.max' => 'Nilai diskon terlalu besar.',
+            'discount_amount.required' => 'The discount is required. Enter 0 if there is no discount.',
+            'discount_amount.integer' => 'The discount must be a whole number.',
+            'discount_amount.min' => 'The discount must not be less than 0.',
+            'discount_amount.max' => 'The discount amount is too large.',
 
-            'items.required' => 'Minimal harus ada satu produk dalam Purchase Order.',
-            'items.array' => 'Format daftar produk tidak valid.',
-            'items.min' => 'Minimal harus ada satu produk dalam Purchase Order.',
-            'items.max' => 'Maksimal 50 produk dapat dimasukkan dalam satu Purchase Order.',
+            'items.required' => 'A purchase order must contain at least one product.',
+            'items.array' => 'The product list format is invalid.',
+            'items.min' => 'A purchase order must contain at least one product.',
+            'items.max' => 'A purchase order may contain a maximum of 50 products.',
 
-            'items.*.product_id.required' => 'Silakan pilih produk.',
-            'items.*.product_id.integer' => 'Produk yang dipilih tidak valid.',
-            'items.*.product_id.distinct' => 'Produk yang sama tidak boleh dimasukkan lebih dari satu kali.',
-            'items.*.product_id.exists' => 'Produk tidak ditemukan atau sudah tidak aktif.',
+            'items.*.product_id.required' => 'Please select a product.',
+            'items.*.product_id.integer' => 'The selected product is invalid.',
+            'items.*.product_id.distinct' => 'The same product cannot be added more than once.',
+            'items.*.product_id.exists' => 'The product was not found or is inactive.',
 
-            'items.*.quantity.required' => 'Kuantitas produk wajib diisi.',
-            'items.*.quantity.numeric' => 'Kuantitas harus berupa angka.',
-            'items.*.quantity.gt' => 'Kuantitas harus lebih besar dari 0.',
-            'items.*.quantity.max' => 'Kuantitas terlalu besar.',
-            'items.*.quantity.decimal' => 'Kuantitas maksimal menggunakan tiga angka di belakang koma.',
+            'items.*.quantity.required' => 'The product quantity is required.',
+            'items.*.quantity.numeric' => 'The quantity must be a number.',
+            'items.*.quantity.gt' => 'The quantity must be greater than 0.',
+            'items.*.quantity.max' => 'The quantity is too large.',
+            'items.*.quantity.decimal' => 'The quantity may have up to three decimal places.',
 
-            'items.*.unit_cost.required' => 'Harga beli wajib diisi.',
-            'items.*.unit_cost.integer' => 'Harga beli harus berupa angka bulat.',
-            'items.*.unit_cost.min' => 'Harga beli tidak boleh kurang dari 0.',
-            'items.*.unit_cost.max' => 'Harga beli terlalu besar.',
+            'items.*.unit_cost.required' => 'The unit cost is required.',
+            'items.*.unit_cost.integer' => 'The unit cost must be a whole number.',
+            'items.*.unit_cost.min' => 'The unit cost must not be less than 0.',
+            'items.*.unit_cost.max' => 'The unit cost is too large.',
         ];
     }
 
@@ -143,13 +143,13 @@ new #[Layout('layouts.app')] class extends Component
     {
         return [
             'supplier_id' => 'supplier',
-            'purchase_date' => 'tanggal pembelian',
-            'notes' => 'catatan',
-            'discount_amount' => 'diskon',
-            'items' => 'daftar produk',
-            'items.*.product_id' => 'produk',
-            'items.*.quantity' => 'kuantitas',
-            'items.*.unit_cost' => 'harga beli',
+            'purchase_date' => 'purchase date',
+            'notes' => 'notes',
+            'discount_amount' => 'discount',
+            'items' => 'product list',
+            'items.*.product_id' => 'product',
+            'items.*.quantity' => 'quantity',
+            'items.*.unit_cost' => 'unit cost',
         ];
     }
 
@@ -409,7 +409,7 @@ new #[Layout('layouts.app')] class extends Component
 
             if (! $supplier) {
                 throw ValidationException::withMessages([
-                    'supplier_id' => 'Supplier tidak ditemukan atau sudah tidak aktif.',
+                    'supplier_id' => 'The supplier was not found or is inactive.',
                 ]);
             }
 
@@ -426,7 +426,7 @@ new #[Layout('layouts.app')] class extends Component
 
                 if (! $product || ! $product->unit) {
                     throw ValidationException::withMessages([
-                        'items' => 'Salah satu produk tidak ditemukan, tidak aktif, atau tidak memiliki satuan.',
+                        'items' => 'One of the products was not found, is inactive, or has no unit.',
                     ]);
                 }
 
@@ -439,7 +439,7 @@ new #[Layout('layouts.app')] class extends Component
 
                 if ($lineSubtotal > PHP_INT_MAX - $subtotal) {
                     throw ValidationException::withMessages([
-                        'items' => 'Total pembelian terlalu besar. Kurangi kuantitas atau harga produk.',
+                        'items' => 'The purchase total is too large. Reduce the quantity or unit cost.',
                     ]);
                 }
 
@@ -461,7 +461,7 @@ new #[Layout('layouts.app')] class extends Component
 
             if ($discountAmount > $subtotal) {
                 throw ValidationException::withMessages([
-                    'discount_amount' => 'Diskon tidak boleh melebihi subtotal.',
+                    'discount_amount' => 'The discount cannot exceed the subtotal.',
                 ]);
             }
 
@@ -492,7 +492,7 @@ new #[Layout('layouts.app')] class extends Component
 
         session()->flash(
             'success',
-            'Purchase Order berhasil dibuat.'
+            'Purchase order created successfully.'
         );
 
         $this->redirectRoute(
@@ -742,7 +742,7 @@ new #[Layout('layouts.app')] class extends Component
                                         type="button"
                                         wire:click="adjustQuantity({{ $index }}, -1)"
                                         class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
-                                        aria-label="Kurangi quantity"
+                                        aria-label="Decrease quantity"
                                     >
                                         -
                                     </button>
@@ -763,7 +763,7 @@ new #[Layout('layouts.app')] class extends Component
                                         type="button"
                                         wire:click="adjustQuantity({{ $index }}, 1)"
                                         class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
-                                        aria-label="Tambah quantity"
+                                        aria-label="Increase quantity"
                                     >
                                         +
                                     </button>
@@ -789,7 +789,7 @@ new #[Layout('layouts.app')] class extends Component
                                         type="button"
                                         wire:click="adjustUnitCost({{ $index }}, -1)"
                                         class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
-                                        aria-label="Kurangi harga beli"
+                                        aria-label="Decrease unit cost"
                                     >
                                         −
                                     </button>
@@ -808,7 +808,7 @@ new #[Layout('layouts.app')] class extends Component
                                         type="button"
                                         wire:click="adjustUnitCost({{ $index }}, 1)"
                                         class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
-                                        aria-label="Tambah harga beli"
+                                        aria-label="Increase unit cost"
                                     >
                                         +
                                     </button>
@@ -871,7 +871,7 @@ new #[Layout('layouts.app')] class extends Component
                             type="button"
                             wire:click="adjustDiscount(-1)"
                             class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
-                            aria-label="Kurangi diskon"
+                            aria-label="Decrease discount"
                         >
                             -
                         </button>
@@ -890,7 +890,7 @@ new #[Layout('layouts.app')] class extends Component
                             type="button"
                             wire:click="adjustDiscount(1)"
                             class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
-                            aria-label="Tambah diskon"
+                            aria-label="Increase discount"
                         >
                             +
                         </button>

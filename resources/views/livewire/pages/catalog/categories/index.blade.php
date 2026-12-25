@@ -58,7 +58,7 @@ new #[Layout('layouts.app')] class extends Component
         if ($baseSlug === '') {
             $this->addError(
                 'name',
-                'Nama kategori harus mengandung huruf atau angka.'
+                'The category name must contain a letter or number.'
             );
 
             return;
@@ -95,8 +95,8 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'success',
             $this->categoryId
-                ? 'Kategori berhasil diperbarui.'
-                : 'Kategori berhasil ditambahkan.'
+                ? 'Category updated successfully.'
+                : 'Category added successfully.'
         );
 
         $this->resetForm();
@@ -136,8 +136,8 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'success',
             $category->is_active
-                ? 'Kategori berhasil diaktifkan.'
-                : 'Kategori berhasil dinonaktifkan.'
+                ? 'Category activated successfully.'
+                : 'Category deactivated successfully.'
         );
     }
 

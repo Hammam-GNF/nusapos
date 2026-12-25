@@ -290,13 +290,13 @@ new #[Layout('layouts.app')] class extends Component {
 
             if ($purchase->status !== 'draft') {
                 throw ValidationException::withMessages([
-                    'purchase' => 'Purchase Order hanya dapat diedit selama statusnya Draft.',
+                    'purchase' => 'Only draft purchase orders can be edited.',
                 ]);
             }
 
             if ($purchase->goodsReceipts()->exists()) {
                 throw ValidationException::withMessages([
-                    'purchase' => 'Purchase Order yang sudah memiliki penerimaan barang tidak dapat diedit.',
+                    'purchase' => 'Purchase orders with existing goods receipts cannot be edited.',
                 ]);
             }
 
@@ -308,7 +308,7 @@ new #[Layout('layouts.app')] class extends Component {
 
             if (! $supplier) {
                 throw ValidationException::withMessages([
-                    'supplier_id' => 'Supplier tidak ditemukan atau sudah tidak aktif.',
+                    'supplier_id' => 'The supplier was not found or is inactive.',
                 ]);
             }
 
@@ -322,7 +322,7 @@ new #[Layout('layouts.app')] class extends Component {
 
                 if (! $product || ! $product->unit) {
                     throw ValidationException::withMessages([
-                        "items.{$index}.product_id" => 'Produk tidak ditemukan, tidak aktif, atau tidak memiliki satuan.',
+                        "items.{$index}.product_id" => 'The product was not found, is inactive, or has no unit.',
                     ]);
                 }
 
@@ -336,7 +336,7 @@ new #[Layout('layouts.app')] class extends Component {
 
                 if ($lineSubtotal > PHP_INT_MAX - $subtotal) {
                     throw ValidationException::withMessages([
-                        'items' => 'Total pembelian terlalu besar.',
+                        'items' => 'The purchase total is too large.',
                     ]);
                 }
 
@@ -358,7 +358,7 @@ new #[Layout('layouts.app')] class extends Component {
 
             if ($discountAmount > $subtotal) {
                 throw ValidationException::withMessages([
-                    'discount_amount' => 'Diskon tidak boleh melebihi subtotal pembelian.',
+                    'discount_amount' => 'The discount cannot exceed the purchase subtotal.',
                 ]);
             }
 
@@ -384,7 +384,7 @@ new #[Layout('layouts.app')] class extends Component {
 
         session()->flash(
             'success',
-            'Purchase Order berhasil diperbarui.'
+            'Purchase order updated successfully.'
         );
 
         return $this->redirectRoute(
@@ -448,7 +448,7 @@ new #[Layout('layouts.app')] class extends Component {
     <form wire:submit="save" class="space-y-6">
         <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
             <h2 class="text-lg font-semibold text-gray-900">
-                Informasi Pembelian
+                Purchase Information
             </h2>
 
             <div class="mt-5 grid grid-cols-1 gap-5 md:grid-cols-2">
@@ -462,7 +462,7 @@ new #[Layout('layouts.app')] class extends Component {
                         wire:model="supplier_id"
                         class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
                     >
-                        <option value="">Pilih Supplier</option>
+                        <option value="">Select a Supplier</option>
 
                         @foreach ($suppliers as $supplier)
                             <option value="{{ $supplier->id }}">
@@ -478,7 +478,7 @@ new #[Layout('layouts.app')] class extends Component {
 
                 <div>
                     <label for="purchase_date" class="mb-1 block text-sm font-medium text-gray-700">
-                        Tanggal Pembelian <span class="text-red-500">*</span>
+                        Purchase Date <span class="text-red-500">*</span>
                     </label>
 
                     <input
@@ -495,7 +495,7 @@ new #[Layout('layouts.app')] class extends Component {
 
                 <div class="md:col-span-2">
                     <label for="notes" class="mb-1 block text-sm font-medium text-gray-700">
-                        Catatan
+                        Notes
                     </label>
 
                     <textarea
@@ -504,7 +504,7 @@ new #[Layout('layouts.app')] class extends Component {
                         rows="3"
                         maxlength="5000"
                         class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
-                        placeholder="Catatan tambahan untuk pembelian..."
+                        placeholder="Additional purchase notes..."
                     ></textarea>
 
                     @error('notes')
@@ -518,11 +518,11 @@ new #[Layout('layouts.app')] class extends Component {
             <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
                     <h2 class="text-lg font-semibold text-gray-900">
-                        Item Pembelian
+                        Purchase Items
                     </h2>
 
                     <p class="mt-1 text-sm text-gray-600">
-                        Minimal 1 dan maksimal 50 produk.
+                        Add between 1 and 50 products.
                     </p>
                 </div>
 
@@ -531,7 +531,7 @@ new #[Layout('layouts.app')] class extends Component {
                     wire:click="addItem"
                     class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-4 py-2 text-sm font-medium text-white hover:bg-indigo-700"
                 >
-                    Tambah Produk
+                    Add Product
                 </button>
             </div>
 
@@ -543,7 +543,7 @@ new #[Layout('layouts.app')] class extends Component {
                     >
                         <div class="mb-4 flex items-center justify-between">
                             <h3 class="text-sm font-semibold text-gray-800">
-                                Produk #{{ $index + 1 }}
+                                Product #{{ $index + 1 }}
                             </h3>
 
                             @if (count($items) > 1)
@@ -552,7 +552,7 @@ new #[Layout('layouts.app')] class extends Component {
                                     wire:click="removeItem({{ $index }})"
                                     class="text-sm font-medium text-red-600 hover:text-red-700"
                                 >
-                                    Hapus
+                                    Remove
                                 </button>
                             @endif
                         </div>
@@ -560,7 +560,7 @@ new #[Layout('layouts.app')] class extends Component {
                         <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
                             <div class="md:col-span-3">
                                 <label class="mb-1 block text-sm font-medium text-gray-700">
-                                    Produk <span class="text-red-500">*</span>
+                                    Product <span class="text-red-500">*</span>
                                 </label>
 
                                 <select
@@ -568,7 +568,7 @@ new #[Layout('layouts.app')] class extends Component {
                                     wire:change="selectProduct({{ $index }})"
                                     class="w-full rounded-lg border-gray-300 text-sm focus:border-indigo-500 focus:ring-indigo-500"
                                 >
-                                    <option value="">Pilih Produk</option>
+                                    <option value="">Select a Product</option>
 
                                     @foreach ($products as $product)
                                         <option value="{{ $product->id }}">
@@ -584,7 +584,7 @@ new #[Layout('layouts.app')] class extends Component {
 
                             <div>
                                 <label class="mb-1 block text-sm font-medium text-gray-700">
-                                    Kuantitas <span class="text-red-500">*</span>
+                                    Quantity <span class="text-red-500">*</span>
                                 </label>
 
                                     <div class="mt-1 flex items-stretch gap-2">
@@ -592,7 +592,7 @@ new #[Layout('layouts.app')] class extends Component {
                                             type="button"
                                             wire:click="adjustQuantity({{ $index }}, -1)"
                                             class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
-                                            aria-label="Kurangi kuantitas"
+                                            aria-label="Decrease quantity"
                                         >
                                             -
                                         </button>
@@ -611,7 +611,7 @@ new #[Layout('layouts.app')] class extends Component {
                                             type="button"
                                             wire:click="adjustQuantity({{ $index }}, 1)"
                                             class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
-                                            aria-label="Tambah kuantitas"
+                                            aria-label="Increase quantity"
                                         >
                                             +
                                         </button>
@@ -624,7 +624,7 @@ new #[Layout('layouts.app')] class extends Component {
 
                             <div>
                                 <label class="mb-1 block text-sm font-medium text-gray-700">
-                                    Harga Beli Satuan (Rp)
+                                    Unit Cost (Rp)
                                 </label>
 
                                     <div class="mt-1 flex items-stretch gap-2">
@@ -632,7 +632,7 @@ new #[Layout('layouts.app')] class extends Component {
                                             type="button"
                                             wire:click="adjustUnitCost({{ $index }}, -1)"
                                             class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
-                                            aria-label="Kurangi harga beli"
+                                            aria-label="Decrease unit cost"
                                         >
                                             −
                                         </button>
@@ -650,7 +650,7 @@ new #[Layout('layouts.app')] class extends Component {
                                             type="button"
                                             wire:click="adjustUnitCost({{ $index }}, 1)"
                                             class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
-                                            aria-label="Tambah harga beli"
+                                            aria-label="Increase unit cost"
                                         >
                                             +
                                         </button>
@@ -690,7 +690,7 @@ new #[Layout('layouts.app')] class extends Component {
 
         <div class="rounded-xl border border-gray-200 bg-white p-5 shadow-sm">
             <h2 class="text-lg font-semibold text-gray-900">
-                Ringkasan Pembelian
+                Purchase Summary
             </h2>
 
             <div class="mt-5 max-w-md space-y-4">
@@ -704,7 +704,7 @@ new #[Layout('layouts.app')] class extends Component {
 
                 <div>
                     <label for="discount_amount" class="mb-1 block text-sm font-medium text-gray-700">
-                        Diskon (Rp)
+                        Discount (Rp)
                     </label>
 
                         <div class="mt-1 flex items-stretch gap-2">
@@ -712,7 +712,7 @@ new #[Layout('layouts.app')] class extends Component {
                                 type="button"
                                 wire:click="adjustDiscount(-1)"
                                 class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
-                                aria-label="Kurangi diskon"
+                                aria-label="Decrease discount"
                             >
                                 -
                             </button>
@@ -731,7 +731,7 @@ new #[Layout('layouts.app')] class extends Component {
                                 type="button"
                                 wire:click="adjustDiscount(1)"
                                 class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100"
-                                aria-label="Tambah diskon"
+                                aria-label="Increase discount"
                             >
                                 +
                             </button>
@@ -739,7 +739,7 @@ new #[Layout('layouts.app')] class extends Component {
 
                     @if (is_numeric($discount_amount) && (int) $discount_amount > $this->subtotal)
                         <p class="mt-1 text-sm text-red-600">
-                            Diskon tidak boleh melebihi subtotal pembelian.
+                            The discount cannot exceed the purchase subtotal.
                         </p>
                     @else
                         @error('discount_amount')
@@ -749,11 +749,11 @@ new #[Layout('layouts.app')] class extends Component {
                 </div>
 
                 <div class="flex items-center justify-between border-t border-gray-200 pt-4">
-                    <span class="font-semibold text-gray-900">Total Pembelian</span>
+                    <span class="font-semibold text-gray-900">Purchase Total</span>
 
                     <span class="text-lg font-bold {{ is_numeric($discount_amount) && (int) $discount_amount > $this->subtotal ? 'text-red-600' : 'text-indigo-600' }}">
                         @if (is_numeric($discount_amount) && (int) $discount_amount > $this->subtotal)
-                            Tidak valid
+                            Invalid
                         @else
                             Rp {{ number_format($this->totalAmount, 0, ',', '.') }}
                         @endif
@@ -768,7 +768,7 @@ new #[Layout('layouts.app')] class extends Component {
                 wire:navigate
                 class="inline-flex items-center justify-center rounded-lg border border-gray-300 px-5 py-2.5 text-sm font-medium text-gray-700 hover:bg-gray-50"
             >
-                Batal
+                Cancel
             </a>
 
             <button
@@ -778,7 +778,7 @@ new #[Layout('layouts.app')] class extends Component {
                 class="inline-flex items-center justify-center rounded-lg bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-700 disabled:cursor-not-allowed disabled:opacity-50"
             >
                 <span wire:loading.remove wire:target="save">
-                    Simpan Perubahan
+                    Save Changes
                 </span>
 
                 <span wire:loading wire:target="save">

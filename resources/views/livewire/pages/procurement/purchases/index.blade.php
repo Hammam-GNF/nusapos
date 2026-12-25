@@ -252,7 +252,7 @@ new #[Layout('layouts.app')] class extends \Livewire\Volt\Component {
                 </h3>
 
                 <p class="mt-1 text-sm text-gray-500">
-                    List of purchase orders registered for your outlet.
+                    List of purchase orders registered for your store.
                 </p>
             </div>
         </div>

@@ -96,41 +96,41 @@ new #[Layout('layouts.app')] class extends Component
     protected function messages(): array
     {
         return [
-            'received_date.required' => 'Tanggal penerimaan wajib diisi.',
-            'received_date.date_format' => 'Format tanggal penerimaan tidak valid.',
+            'received_date.required' => 'The receipt date is required.',
+            'received_date.date_format' => 'The receipt date format is invalid.',
 
-            'notes.string' => 'Catatan harus berupa teks.',
-            'notes.max' => 'Catatan maksimal 5.000 karakter.',
+            'notes.string' => 'Notes must be a string.',
+            'notes.max' => 'Notes must not exceed 5,000 characters.',
 
-            'items.required' => 'Data barang penerimaan tidak ditemukan.',
-            'items.array' => 'Format daftar barang tidak valid.',
-            'items.min' => 'Minimal harus ada satu barang dalam daftar.',
-            'items.max' => 'Maksimal 50 barang dapat diterima sekaligus.',
+            'items.required' => 'Receipt item data was not found.',
+            'items.array' => 'The item list format is invalid.',
+            'items.min' => 'At least one item must be included.',
+            'items.max' => 'A maximum of 50 items can be received at once.',
 
-            'items.*.purchase_item_id.required' => 'Data produk tidak valid.',
-            'items.*.purchase_item_id.integer' => 'Data produk tidak valid.',
-            'items.*.purchase_item_id.distinct' => 'Produk yang sama tidak boleh tercantum lebih dari satu kali.',
+            'items.*.purchase_item_id.required' => 'The product data is invalid.',
+            'items.*.purchase_item_id.integer' => 'The product data is invalid.',
+            'items.*.purchase_item_id.distinct' => 'The same product cannot be listed more than once.',
 
-            'items.*.quantity.numeric' => 'Jumlah barang harus berupa angka.',
-            'items.*.quantity.gt' => 'Jumlah barang yang diterima harus lebih dari 0.',
-            'items.*.quantity.max' => 'Jumlah barang yang diterima terlalu besar.',
-            'items.*.quantity.decimal' => 'Jumlah barang maksimal menggunakan tiga angka di belakang koma.',
+            'items.*.quantity.numeric' => 'The quantity must be a number.',
+            'items.*.quantity.gt' => 'The received quantity must be greater than 0.',
+            'items.*.quantity.max' => 'The received quantity is too large.',
+            'items.*.quantity.decimal' => 'The quantity may have up to three decimal places.',
 
-            'items.*.unit_cost.integer' => 'Harga satuan harus berupa angka bulat.',
-            'items.*.unit_cost.min' => 'Harga satuan tidak boleh kurang dari 0.',
-            'items.*.unit_cost.max' => 'Harga satuan terlalu besar.',
+            'items.*.unit_cost.integer' => 'The unit cost must be a whole number.',
+            'items.*.unit_cost.min' => 'The unit cost must not be less than 0.',
+            'items.*.unit_cost.max' => 'The unit cost is too large.',
         ];
     }
 
     protected function validationAttributes(): array
     {
         return [
-            'received_date' => 'tanggal penerimaan',
-            'notes' => 'catatan',
-            'items' => 'daftar barang',
-            'items.*.purchase_item_id' => 'produk',
-            'items.*.quantity' => 'jumlah barang yang diterima',
-            'items.*.unit_cost' => 'harga satuan aktual',
+            'received_date' => 'receipt date',
+            'notes' => 'notes',
+            'items' => 'item list',
+            'items.*.purchase_item_id' => 'product',
+            'items.*.quantity' => 'received quantity',
+            'items.*.unit_cost' => 'actual unit cost',
         ];
     }
 
@@ -361,7 +361,7 @@ new #[Layout('layouts.app')] class extends Component
 
             if (! in_array($purchase->status, ['ordered', 'partially_received'], true)) {
                 throw ValidationException::withMessages([
-                    'purchase' => 'Pesanan pembelian ini tidak dapat menerima barang. Periksa status pesanan terlebih dahulu.',
+                    'purchase' => 'This purchase order cannot receive goods. Check the order status first.',
                 ]);
             }
 
@@ -377,7 +377,7 @@ new #[Layout('layouts.app')] class extends Component
 
             if ($purchaseItems->isEmpty()) {
                 throw ValidationException::withMessages([
-                    'items' => 'Pesanan pembelian ini belum memiliki produk.',
+                    'items' => 'This purchase order does not have any products yet.',
                 ]);
             }
 
@@ -405,7 +405,7 @@ new #[Layout('layouts.app')] class extends Component
                 if (! $purchaseItem) {
                     throw ValidationException::withMessages([
                         "items.{$index}.purchase_item_id" =>
-                            'Produk tidak ditemukan dalam pesanan pembelian ini. Silakan muat ulang halaman.',
+                            'The product was not found in this purchase order. Please reload the page.',
                     ]);
                 }
 
@@ -423,7 +423,7 @@ new #[Layout('layouts.app')] class extends Component
                 if ($unitCost === '') {
                     throw ValidationException::withMessages([
                         "items.{$index}.unit_cost" =>
-                            'Harga satuan aktual wajib diisi untuk barang yang diterima.',
+                            'The actual unit cost is required for received items.',
                     ]);
                 }
 
@@ -443,14 +443,14 @@ new #[Layout('layouts.app')] class extends Component
                 if ($outstandingQuantityMilli <= 0) {
                     throw ValidationException::withMessages([
                         "items.{$index}.quantity" =>
-                            'Seluruh jumlah produk ini sudah diterima sebelumnya.',
+                            'The full quantity of this product has already been received.',
                     ]);
                 }
 
                 if ($quantityMilli > $outstandingQuantityMilli) {
                     throw ValidationException::withMessages([
                         "items.{$index}.quantity" =>
-                            'Jumlah penerimaan melebihi sisa pesanan. Sisa barang yang belum diterima: '
+                            'The received quantity exceeds the remaining order quantity. Remaining quantity: '
                             .$this->formatQuantityForDisplay($outstandingQuantityMilli).'.',
                     ]);
                 }
@@ -476,7 +476,7 @@ new #[Layout('layouts.app')] class extends Component
 
             if (! $hasReceivedItem) {
                 throw ValidationException::withMessages([
-                    'items' => 'Masukkan jumlah barang yang diterima pada minimal satu produk.',
+                    'items' => 'Enter a received quantity for at least one product.',
                 ]);
             }
 
@@ -547,7 +547,7 @@ new #[Layout('layouts.app')] class extends Component
 
         session()->flash(
             'success',
-            'Goods Receipt berhasil disimpan.'
+            'Goods receipt saved successfully.'
         );
 
         $this->redirectRoute(
@@ -854,7 +854,7 @@ new #[Layout('layouts.app')] class extends Component
                                         wire:click="adjustReceivingQuantity({{ $index }}, -1)"
                                         @disabled((float) $row['outstanding_quantity'] <= 0)
                                         class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
-                                        aria-label="Kurangi jumlah penerimaan"
+                                        aria-label="Decrease received quantity"
                                     >
                                         -
                                     </button>
@@ -869,7 +869,7 @@ new #[Layout('layouts.app')] class extends Component
                                         onwheel="this.blur()"
                                         @disabled((float) $row['outstanding_quantity'] <= 0)
                                         class="[appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none mt-1 block w-full min-w-0 rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500 disabled:bg-gray-100 disabled:text-gray-400"
-                                        placeholder="Masukkan jumlah"
+                                        placeholder="Enter quantity"
                                     >
 
                                     <button
@@ -877,7 +877,7 @@ new #[Layout('layouts.app')] class extends Component
                                         wire:click="adjustReceivingQuantity({{ $index }}, 1)"
                                         @disabled((float) $row['outstanding_quantity'] <= 0)
                                         class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
-                                        aria-label="Tambah jumlah penerimaan"
+                                        aria-label="Increase received quantity"
                                     >
                                         +
                                     </button>
@@ -904,7 +904,7 @@ new #[Layout('layouts.app')] class extends Component
                                         wire:click="adjustReceivingUnitCost({{ $index }}, -1)"
                                         @disabled((float) $row['outstanding_quantity'] <= 0)
                                         class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
-                                        aria-label="Kurangi harga satuan aktual"
+                                        aria-label="Decrease actual unit cost"
                                     >
                                         −
                                     </button>
@@ -925,7 +925,7 @@ new #[Layout('layouts.app')] class extends Component
                                         wire:click="adjustReceivingUnitCost({{ $index }}, 1)"
                                         @disabled((float) $row['outstanding_quantity'] <= 0)
                                         class="inline-flex w-10 shrink-0 items-center justify-center rounded-md border border-gray-300 bg-gray-50 text-lg font-semibold text-gray-700 hover:bg-gray-100 disabled:cursor-not-allowed disabled:opacity-50"
-                                        aria-label="Tambah harga satuan aktual"
+                                        aria-label="Increase actual unit cost"
                                     >
                                         +
                                     </button>

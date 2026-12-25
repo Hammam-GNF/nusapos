@@ -103,7 +103,7 @@ new #[Layout('layouts.app')] class extends Component
             ) {
                 $this->addError(
                     'category_id',
-                    'Kategori yang dipilih sedang tidak aktif.'
+                    'The selected category is inactive.'
                 );
 
                 return;
@@ -119,7 +119,7 @@ new #[Layout('layouts.app')] class extends Component
             ) {
                 $this->addError(
                     'brand_id',
-                    'Brand yang dipilih sedang tidak aktif.'
+                    'The selected brand is inactive.'
                 );
 
                 return;
@@ -167,8 +167,8 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'success',
             $this->productId
-                ? 'Produk berhasil diperbarui.'
-                : 'Produk berhasil ditambahkan.'
+                ? 'Product updated successfully.'
+                : 'Product added successfully.'
         );
 
         $this->resetForm();
@@ -211,8 +211,8 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'success',
             $product->is_active
-                ? 'Produk berhasil diaktifkan.'
-                : 'Produk berhasil dinonaktifkan.'
+                ? 'Product activated successfully.'
+                : 'Product deactivated successfully.'
         );
     }
 

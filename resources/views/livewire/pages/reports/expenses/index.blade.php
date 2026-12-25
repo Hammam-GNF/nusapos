@@ -206,7 +206,7 @@ new #[Layout('layouts.app')] class extends Component
                     for="expenseDateFrom"
                     class="mb-1.5 block text-sm font-medium text-gray-700"
                 >
-                    Date From
+                    Start Date
                 </label>
 
                 <input
@@ -228,7 +228,7 @@ new #[Layout('layouts.app')] class extends Component
                     for="expenseDateTo"
                     class="mb-1.5 block text-sm font-medium text-gray-700"
                 >
-                    Date To
+                    End Date
                 </label>
 
                 <input
@@ -398,7 +398,7 @@ new #[Layout('layouts.app')] class extends Component
                                 class="hover:bg-gray-50"
                             >
                                 <td class="px-5 py-4 text-sm font-medium text-gray-900">
-                                    {{ $item->expenseCategory?->name ?? 'Unknown Category' }}
+                                    {{ $item->expenseCategory?->name ?? 'Unknown category' }}
                                 </td>
 
                                 <td class="px-5 py-4 text-right text-sm text-gray-700">
@@ -474,11 +474,11 @@ new #[Layout('layouts.app')] class extends Component
                                 </td>
 
                                 <td class="px-5 py-4 text-sm font-medium text-gray-900">
-                                    {{ $expense->expenseCategory?->name ?? 'Unknown Category' }}
+                                    {{ $expense->expenseCategory?->name ?? 'Unknown category' }}
                                 </td>
 
                                 <td class="px-5 py-4 text-sm text-gray-700">
-                                    {{ $expense->paymentMethod?->name ?? 'Unknown Method' }}
+                                    {{ $expense->paymentMethod?->name ?? 'Unknown payment method' }}
                                 </td>
 
                                 <td class="px-5 py-4 text-sm text-gray-700">
