@@ -1,17 +1,13 @@
-<x-app-layout>
-    <x-slot name="header">
-        <h2 class="font-semibold text-xl text-gray-800 leading-tight">
-            {{ __('Dashboard') }}
-        </h2>
-    </x-slot>
+@component('layouts.app')
+    <div class="p-4 sm:p-6 lg:p-8">
+        <div class="rounded-xl border border-gray-200 bg-white p-6 shadow-sm">
+            <h2 class="text-xl font-semibold text-gray-900">
+                Dashboard
+            </h2>
 
-    <div class="py-12">
-        <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-            <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                <div class="p-6 text-gray-900">
-                    {{ __("You're logged in!") }}
-                </div>
-            </div>
+            <p class="mt-2 text-sm text-gray-600">
+                Selamat datang di NusaPOS.
+            </p>
         </div>
     </div>
-</x-app-layout>
+@endcomponent
