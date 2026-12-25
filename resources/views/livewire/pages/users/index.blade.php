@@ -598,7 +598,7 @@ new #[Layout('layouts.app')] class extends Component
     </div>
 
     {{-- User Status Confirmation Modal --}}
-    <x-modal name="confirm-user-status" maxWidth="md" focusable>c
+    <x-modal name="confirm-user-status" maxWidth="md" focusable>
         <div class="p-6">
             <h2 class="text-lg font-semibold text-gray-900">
                 {{ $targetStatus
