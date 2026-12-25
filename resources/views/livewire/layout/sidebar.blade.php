@@ -10,37 +10,37 @@ new class extends Component
 @php
     $menuGroups = [
         [
-            'label' => 'Sales',
+            'label' => 'sales',
             'icon' => 'M3 3h2l2.4 12h11.8l2-8H6
                        M9 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2
                        M18 20a1 1 0 1 0 0-2 1 1 0 0 0 0 2',
             'items' => [
                 [
-                    'label' => 'Point of Sale',
+                    'label' => 'point_of_sale',
                     'route' => 'pos.index',
                     'active' => ['pos.index'],
                     'gate' => 'access-pos',
                 ],
                 [
-                    'label' => 'Sales History',
+                    'label' => 'sales_history',
                     'route' => 'pos.sales.index',
                     'active' => ['pos.sales.*'],
                     'gate' => 'access-pos',
                 ],
                 [
-                    'label' => 'Customers',
+                    'label' => 'customers',
                     'route' => 'customers.index',
                     'active' => ['customers.*'],
                     'gate' => 'manage-customers',
                 ],
                 [
-                    'label' => 'Cashier Shift History',
+                    'label' => 'cashier_shift_history',
                     'route' => 'pos.shifts.history.index',
                     'active' => ['pos.shifts.history.*'],
                     'gate' => 'view-cashier-shifts',
                 ],
                 [
-                    'label' => 'Payment Methods',
+                    'label' => 'payment_methods',
                     'route' => 'payment-methods.index',
                     'active' => ['payment-methods.*'],
                     'gate' => 'manage-payment-methods',
@@ -48,31 +48,31 @@ new class extends Component
             ],
         ],
         [
-            'label' => 'Catalog',
+            'label' => 'catalog',
             'icon' => 'm12 3 9 5-9 5-9-5 9-5
                        M3 8v9l9 5 9-5V8
                        M12 13v9',
             'items' => [
                 [
-                    'label' => 'Products',
+                    'label' => 'products',
                     'route' => 'catalog.products.index',
                     'active' => ['catalog.products.*'],
                     'gate' => 'manage-catalog',
                 ],
                 [
-                    'label' => 'Categories',
+                    'label' => 'categories',
                     'route' => 'catalog.categories.index',
                     'active' => ['catalog.categories.*'],
                     'gate' => 'manage-catalog',
                 ],
                 [
-                    'label' => 'Brands',
+                    'label' => 'brands',
                     'route' => 'catalog.brands.index',
                     'active' => ['catalog.brands.*'],
                     'gate' => 'manage-catalog',
                 ],
                 [
-                    'label' => 'Units',
+                    'label' => 'units',
                     'route' => 'catalog.units.index',
                     'active' => ['catalog.units.*'],
                     'gate' => 'manage-catalog',
@@ -80,26 +80,26 @@ new class extends Component
             ],
         ],
         [
-            'label' => 'Procurement',
+            'label' => 'procurement',
             'icon' => 'M2 5h13v12H2z
                        M15 9h4l3 4v4h-7
                        M7 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4
                        M18 20a2 2 0 1 0 0-4 2 2 0 0 0 0 4',
             'items' => [
                 [
-                    'label' => 'Suppliers',
+                    'label' => 'suppliers',
                     'route' => 'procurement.suppliers.index',
                     'active' => ['procurement.suppliers.*'],
                     'gate' => 'manage-procurement',
                 ],
                 [
-                    'label' => 'Purchase Orders',
+                    'label' => 'purchase_orders',
                     'route' => 'procurement.purchases.index',
                     'active' => ['procurement.purchases.*'],
                     'gate' => 'manage-procurement',
                 ],
                 [
-                    'label' => 'Goods Receipts',
+                    'label' => 'goods_receipts',
                     'route' => 'procurement.goods-receipts.index',
                     'active' => ['procurement.goods-receipts.*'],
                     'gate' => 'manage-procurement',
@@ -107,26 +107,26 @@ new class extends Component
             ],
         ],
         [
-            'label' => 'Inventory',
+            'label' => 'inventory',
             'icon' => 'M3 21V8l9-5 9 5v13
                        M7 21v-9h10v9
                        M7 16h10
                        M2 21h20',
             'items' => [
                 [
-                    'label' => 'Stock Overview',
+                    'label' => 'stock_overview',
                     'route' => 'inventory.index',
                     'active' => ['inventory.index', 'inventory.show'],
                     'gate' => 'view-inventory',
                 ],
                 [
-                    'label' => 'Stock Movement History',
+                    'label' => 'stock_movement_history',
                     'route' => 'inventory.movements.index',
                     'active' => ['inventory.movements.*'],
                     'gate' => 'view-inventory',
                 ],
                 [
-                    'label' => 'Stock Adjustment',
+                    'label' => 'stock_adjustment',
                     'route' => 'inventory.adjustments.create',
                     'active' => ['inventory.adjustments.*'],
                     'gate' => 'manage-inventory',
@@ -134,19 +134,19 @@ new class extends Component
             ],
         ],
         [
-            'label' => 'Expenses',
+            'label' => 'expenses',
             'icon' => 'M20 8V5H5a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h15V8H5
                        M20 12h-6v5h6
                        M16 14.5h.01',
             'items' => [
                 [
-                    'label' => 'Expenses',
+                    'label' => 'expenses',
                     'route' => 'expenses.index',
                     'active' => ['expenses.index'],
                     'gate' => 'manage-expenses',
                 ],
                 [
-                    'label' => 'Expense Categories',
+                    'label' => 'expense_categories',
                     'route' => 'expenses.categories.index',
                     'active' => ['expenses.categories.*'],
                     'gate' => 'manage-expenses',
@@ -154,32 +154,32 @@ new class extends Component
             ],
         ],
         [
-            'label' => 'Reports',
+            'label' => 'reports',
             'icon' => 'M3 3v18h18
                        M7 16v-5
                        M12 16V7
                        M17 16V4',
             'items' => [
                 [
-                    'label' => 'Sales Report',
+                    'label' => 'sales_report',
                     'route' => 'reports.sales.index',
                     'active' => ['reports.sales.*'],
                     'gate' => 'view-reports',
                 ],
                 [
-                    'label' => 'Inventory Report',
+                    'label' => 'inventory_report',
                     'route' => 'reports.inventory.index',
                     'active' => ['reports.inventory.*'],
                     'gate' => 'view-reports',
                 ],
                 [
-                    'label' => 'Expense Report',
+                    'label' => 'expense_report',
                     'route' => 'reports.expenses.index',
                     'active' => ['reports.expenses.*'],
                     'gate' => 'view-reports',
                 ],
                 [
-                    'label' => 'Profit Report',
+                    'label' => 'profit_report',
                     'route' => 'reports.profit.index',
                     'active' => ['reports.profit.*'],
                     'gate' => 'view-reports',
@@ -235,7 +235,7 @@ new class extends Component
                     <path d="M3 10.5 12 3l9 7.5M5.25 9v11.25h13.5V9M9 20.25v-6h6v6" />
                 </svg>
 
-                <span>Dashboard</span>
+                <span>{{ __('navigation.dashboard') }}</span>
             </a>
         @endcan
 
@@ -256,7 +256,7 @@ new class extends Component
 
                 @if ($visibleItems->isNotEmpty())
                     <div
-                        wire:key="sidebar-group-{{ \Illuminate\Support\Str::slug($group['label']) }}"
+                        wire:key="sidebar-group-{{ $group['label'] }}"
                         x-data="{ open: @js($groupActive) }"
                     >
                         {{-- Group Toggle --}}
@@ -284,7 +284,7 @@ new class extends Component
                             </svg>
 
                             <span class="flex-1">
-                                {{ $group['label'] }}
+                                {{ __('navigation.'.$group['label']) }}
                             </span>
 
                             <svg
@@ -324,7 +324,7 @@ new class extends Component
                                         'text-gray-300 hover:bg-gray-800 hover:text-white' => ! $itemActive,
                                     ])
                                 >
-                                    {{ $item['label'] }}
+                                    {{ __('navigation.'.$item['label']) }}
                                 </a>
                             @endforeach
                         </div>
