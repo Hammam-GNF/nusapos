@@ -154,6 +154,23 @@ new class extends Component
             ],
         ],
         [
+            'label' => 'business_settings',
+            'icon' => 'M3 9l2-6h14l2 6
+                       M3 9v2a3 3 0 0 0 6 0
+                       a3 3 0 0 0 6 0
+                       a3 3 0 0 0 6 0V9H3
+                       M5 14v7h14v-7
+                       M9 21v-6h6v6',
+            'items' => [
+                [
+                    'label' => 'business_settings',
+                    'route' => 'business.settings',
+                    'active' => ['business.settings'],
+                    'gate' => 'manage-business-settings',
+                ],
+            ],
+        ],
+        [
             'label' => 'reports',
             'icon' => 'M3 3v18h18
                        M7 16v-5

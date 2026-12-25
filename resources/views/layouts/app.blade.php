@@ -30,6 +30,7 @@
         'reports.profit.*' => 'Profit Report',
 
         'payment-methods.*' => 'Payment Methods',
+        'business.settings' => 'Pengaturan Bisnis',
         'profile' => 'Profile',
     ];
 
