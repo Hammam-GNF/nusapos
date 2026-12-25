@@ -18,6 +18,7 @@ use Illuminate\Notifications\Notifiable;
     'password',
     'role_id',
     'store_id',
+    'is_active',
 ])]
 
 #[Hidden([
@@ -62,6 +63,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
     }
 
