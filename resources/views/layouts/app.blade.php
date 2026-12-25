@@ -75,8 +75,11 @@
             {{-- Sidebar --}}
             <div
                 id="app-sidebar"
-                class="fixed inset-y-0 left-0 z-50 w-64 transform transition-transform duration-200 ease-in-out md:translate-x-0"
-                :class="sidebarOpen ? 'translate-x-0' : '-translate-x-full'"
+                class="fixed inset-y-0 left-0 z-50 w-64 -translate-x-full transform transition-transform duration-200 ease-in-out md:translate-x-0"
+                :class="{
+                    '-translate-x-full': !sidebarOpen,
+                    'translate-x-0': sidebarOpen
+                }"
             >
                 <livewire:layout.sidebar />
             </div>
@@ -118,7 +121,69 @@
                     </div>
 
                     {{-- Account Menu --}}
-                    <div class="ml-4">
+                    <div class="ml-4 flex items-center gap-4">
+                        {{-- Date and Time --}}
+                        <div
+                            x-data="{
+                                dateText: '',
+                                timeText: '',
+                                timer: null,
+
+                                init() {
+                                    this.updateClock();
+
+                                    this.timer = setInterval(() => {
+                                        this.updateClock();
+                                    }, 1000);
+                                },
+
+                                updateClock() {
+                                    const now = new Date();
+
+                                    const timezone = @js(config('app.timezone'));
+
+                                    this.dateText = new Intl.DateTimeFormat('id-ID', {
+                                        timeZone: timezone,
+                                        weekday: 'long',
+                                        day: 'numeric',
+                                        month: 'long',
+                                        year: 'numeric'
+                                    }).format(now);
+
+                                    this.timeText = new Intl.DateTimeFormat('id-ID', {
+                                        timeZone: timezone,
+                                        hour: '2-digit',
+                                        minute: '2-digit',
+                                        second: '2-digit',
+                                        hourCycle: 'h23'
+                                    }).format(now);
+                                },
+
+                                destroy() {
+                                    clearInterval(this.timer);
+                                }
+                            }"
+                            class="hidden text-right md:block"
+                        >
+                            <p
+                                class="text-xs text-gray-500"
+                                x-text="dateText"
+                            ></p>
+
+                            <p class="text-sm font-medium tabular-nums text-gray-700">
+                                <span x-text="timeText"></span>
+
+                                <span class="text-xs text-gray-500">
+                                    {{ match (config('app.timezone')) {
+                                        'Asia/Jakarta' => 'WIB',
+                                        'Asia/Makassar' => 'WITA',
+                                        'Asia/Jayapura' => 'WIT',
+                                        default => config('app.timezone'),
+                                    } }}
+                                </span>
+                            </p>
+                        </div>
+
                         <livewire:layout.navigation />
                     </div>
                 </header>

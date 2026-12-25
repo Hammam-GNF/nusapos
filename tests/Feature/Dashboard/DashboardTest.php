@@ -324,6 +324,39 @@ class DashboardTest extends TestCase
         );
     }
 
+    public function test_dashboard_displays_only_current_store_identity(): void
+    {
+        $this->store->update([
+            'name' => 'Toko Dashboard Utama',
+            'code' => 'STORE-DASH-001',
+        ]);
+
+        $otherStore = Store::factory()->create([
+            'name' => 'Toko Dashboard Lain',
+            'code' => 'STORE-DASH-002',
+            'is_active' => true,
+        ]);
+
+        $dashboard = app(DashboardService::class);
+
+        foreach ([$this->owner, $this->admin, $this->cashier] as $user) {
+            $data = $dashboard->generate($user);
+
+            $this->assertSame([
+                'name' => $this->store->name,
+                'code' => $this->store->code,
+            ], $data['store']);
+
+            $this->actingAs($user)
+                ->get(route('dashboard'))
+                ->assertOk()
+                ->assertSee($this->store->name)
+                ->assertSee($this->store->code)
+                ->assertDontSee($otherStore->name)
+                ->assertDontSee($otherStore->code);
+        }
+    }
+
     public function test_dashboard_handles_empty_sales(): void
     {
         $data = app(DashboardService::class)
@@ -358,6 +391,10 @@ class DashboardTest extends TestCase
 
         $this->assertFalse($data['has_active_store']);
 
+        $this->assertFalse($data['has_active_store']);
+
+        $this->assertNull($data['store']);
+
         $this->assertNull($data['sales']);
 
         $this->assertNull($data['expenses']);
@@ -375,6 +412,10 @@ class DashboardTest extends TestCase
             ->generate($owner);
 
         $this->assertFalse($data['has_active_store']);
+
+        $this->assertFalse($data['has_active_store']);
+
+        $this->assertNull($data['store']);
 
         $this->assertNull($data['sales']);
 

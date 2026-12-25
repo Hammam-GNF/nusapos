@@ -33,12 +33,24 @@ new #[Layout('layouts.app')] class extends Component
             Dashboard
         </h1>
 
+        @if ($this->dashboard['store'])
+            <div class="mt-2 flex flex-wrap items-center gap-2">
+                <p class="text-sm font-medium text-gray-700">
+                    {{ $this->dashboard['store']['name'] }}
+                </p>
+
+                <span class="text-gray-400" aria-hidden="true">
+                    &bull;
+                </span>
+
+                <span class="text-sm text-gray-500">
+                    {{ $this->dashboard['store']['code'] }}
+                </span>
+            </div>
+        @endif
+
         <p class="mt-1 text-sm text-gray-600">
             Selamat datang, {{ auth()->user()->name }}.
-        </p>
-
-        <p class="mt-1 text-sm text-gray-500">
-            {{ \Illuminate\Support\Carbon::parse($this->dashboard['date'])->locale('id')->translatedFormat('l, d F Y') }}
         </p>
     </div>
 
