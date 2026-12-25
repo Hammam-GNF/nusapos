@@ -31,7 +31,7 @@ class SaleCheckoutService
         ): Sale {
 
             /*
-             * 1. Lock user dan validasi Store aktif.
+             * 1. Lock the user and validate the active store.
              */
             $lockedUser = User::query()
                 ->lockForUpdate()
@@ -39,7 +39,7 @@ class SaleCheckoutService
 
             if (! $lockedUser) {
                 throw ValidationException::withMessages([
-                    'store' => 'Pengguna tidak ditemukan.',
+                    'store' => 'User not found.',
                 ]);
             }
 
@@ -49,12 +49,12 @@ class SaleCheckoutService
 
             if (! $store || ! $store->is_active) {
                 throw ValidationException::withMessages([
-                    'store' => 'Pengguna tidak memiliki outlet aktif.',
+                    'store' => 'The user does not have an active store.',
                 ]);
             }
 
             /*
-             * Validasi dan lock shift aktif kasir.
+             * Validate and lock the cashier's active shift.
              */
             $shift = CashierShift::query()
                 ->where('user_id', $lockedUser->id)
@@ -65,12 +65,12 @@ class SaleCheckoutService
 
             if (! $shift) {
                 throw ValidationException::withMessages([
-                    'shift' => 'Buka shift kasir terlebih dahulu sebelum melakukan checkout.',
+                    'shift' => 'Open a cashier shift before checking out.',
                 ]);
             }
 
             /*
-             * 2. Lock Sale dan validasi kepemilikan.
+             * 2. Lock the sale and validate ownership.
              */
             $sale = Sale::query()
                 ->whereKey($saleId)
@@ -81,12 +81,12 @@ class SaleCheckoutService
 
             if (! $sale || $sale->status !== Sale::STATUS_DRAFT) {
                 throw ValidationException::withMessages([
-                    'sale' => 'Transaksi tidak ditemukan atau sudah diproses.',
+                    'sale' => 'The sale was not found or has already been processed.',
                 ]);
             }
 
             /*
-             * 3. Ambil item transaksi secara berurutan.
+             * 3. Retrieve sale items in a consistent order.
              */
             $items = $sale->items()
                 ->orderBy('product_id')
@@ -105,12 +105,12 @@ class SaleCheckoutService
              */
             if ($sale->payments()->exists()) {
                 throw ValidationException::withMessages([
-                    'sale' => 'Transaksi sudah memiliki pembayaran.',
+                    'sale' => 'The sale already has a payment.',
                 ]);
             }
 
             /*
-             * 5. Lock semua produk berdasarkan ID.
+             * 5. Lock all products by ID.
              */
             $productIds = $items
                 ->pluck('product_id')
@@ -126,20 +126,20 @@ class SaleCheckoutService
                 ->keyBy('id');
 
             /*
-             * 6. Validasi produk masih aktif.
+             * 6. Validate that all products are still active.
              */
             foreach ($productIds as $productId) {
                 $product = $products->get($productId);
 
                 if (! $product || ! $product->is_active) {
                     throw ValidationException::withMessages([
-                        'product' => 'Terdapat produk yang sudah tidak aktif.',
+                        'product' => 'One or more products are no longer active.',
                     ]);
                 }
             }
 
             /*
-             * 7. Lock stok berdasarkan product_id.
+             * 7. Lock inventory stock by product_id.
              */
             $stocks = InventoryStock::query()
                 ->where('store_id', $store->id)
@@ -150,7 +150,7 @@ class SaleCheckoutService
                 ->keyBy('product_id');
 
             /*
-             * 8. Validasi ketersediaan stok dan hitung subtotal.
+             * 8. Validate stock availability and calculate subtotals.
              */
             $subtotal = 0;
 
@@ -166,7 +166,7 @@ class SaleCheckoutService
                     ) < 0
                 ) {
                     throw ValidationException::withMessages([
-                        'quantity' => "Stok produk {$item->product_name} tidak mencukupi.",
+                        'quantity' => "Insufficient stock for product {$item->product_name}.",
                     ]);
                 }
 
@@ -197,7 +197,7 @@ class SaleCheckoutService
             }
 
             /*
-             * 9. Hitung ulang total transaksi.
+             * 9. Recalculate the sale total.
              */
             $discountAmount = min(
                 (int) $sale->discount_amount,
@@ -212,7 +212,7 @@ class SaleCheckoutService
 
             if ($totalAmount < 0) {
                 throw ValidationException::withMessages([
-                    'sale' => 'Total transaksi tidak valid.',
+                    'sale' => 'The sale total is invalid.',
                 ]);
             }
 
@@ -224,7 +224,7 @@ class SaleCheckoutService
             ]);
 
             /*
-            * 10. Validasi metode pembayaran.
+            * 10. Validate the payment method.
             */
             $paymentMethod = PaymentMethod::query()
                 ->whereKey($paymentMethodId)
@@ -233,31 +233,31 @@ class SaleCheckoutService
 
             if (! $paymentMethod) {
                 throw ValidationException::withMessages([
-                    'payment_method' => 'Metode pembayaran tidak ditemukan.',
+                    'payment_method' => 'Payment method not found.',
                 ]);
             }
 
             if (! $paymentMethod->is_active) {
                 throw ValidationException::withMessages([
-                    'payment_method' => 'Metode pembayaran tidak aktif.',
+                    'payment_method' => 'The payment method is inactive.',
                 ]);
             }
 
             /*
-            * 11. Siapkan data pembayaran sesuai metode.
+            * 11. Prepare payment data based on the payment method.
             */
             $isCash = $paymentMethod->code === 'cash';
 
             if ($isCash) {
                 if ($receivedAmount === null || $receivedAmount < 0) {
                     throw ValidationException::withMessages([
-                        'received_amount' => 'Jumlah uang diterima harus diisi dengan nilai yang valid.',
+                        'received_amount' => 'The received amount must be a valid value.',
                     ]);
                 }
 
                 if ($receivedAmount < $totalAmount) {
                     throw ValidationException::withMessages([
-                        'received_amount' => 'Jumlah uang diterima tidak boleh kurang dari total transaksi.',
+                        'received_amount' => 'The received amount must not be less than the sale total.',
                     ]);
                 }
 
@@ -269,13 +269,13 @@ class SaleCheckoutService
 
                 if ($referenceNumber === '') {
                     throw ValidationException::withMessages([
-                        'reference_number' => 'Nomor referensi wajib diisi.',
+                        'reference_number' => 'The reference number is required.',
                     ]);
                 }
 
                 if (mb_strlen($referenceNumber) > 150) {
                     throw ValidationException::withMessages([
-                        'reference_number' => 'Nomor referensi maksimal 150 karakter.',
+                        'reference_number' => 'The reference number must not exceed 150 characters.',
                     ]);
                 }
 
@@ -285,7 +285,7 @@ class SaleCheckoutService
             }
 
             /*
-            * 12. Buat satu pembayaran untuk transaksi.
+            * 12. Create a single payment for the sale.
             */
             $sale->payments()->create([
                 'payment_method_id' => $paymentMethod->id,
@@ -298,7 +298,7 @@ class SaleCheckoutService
             ]);
 
             /*
-             * 13. Kurangi stok dan catat stock movement.
+             * 13. Deduct stock and record the stock movement.
              */
             foreach ($items as $item) {
                 $stock = $stocks->get($item->product_id);
@@ -325,12 +325,12 @@ class SaleCheckoutService
                     'stock_after' => $stockAfter,
                     'reference_type' => Sale::class,
                     'reference_id' => $sale->id,
-                    'notes' => 'Penjualan ' . $sale->invoice_number,
+                    'notes' => 'Sale ' . $sale->invoice_number,
                 ]);
             }
 
             /*
-            * 14. Selesaikan transaksi.
+            * 14. Complete the sale.
             */
             $sale->update([
                 'cashier_shift_id' => $shift->id,

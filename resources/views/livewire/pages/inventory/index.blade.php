@@ -447,7 +447,7 @@ new #[Layout('layouts.app')] class extends Component
                                 Product
 
                                 @if ($sortBy === 'name')
-                                    <span>{{ $sortDirection === 'asc' ? '↑' : '↓' }}</span>
+                                    <span>{!! $sortDirection === 'asc' ? '&uarr;' : '&darr;' !!}</span>
                                 @endif
                             </button>
                         </th>
@@ -472,7 +472,7 @@ new #[Layout('layouts.app')] class extends Component
                                 Quantity
 
                                 @if ($sortBy === 'quantity')
-                                    <span>{{ $sortDirection === 'asc' ? '↑' : '↓' }}</span>
+                                    <span>{!! $sortDirection === 'asc' ? '&uarr;' : '&darr;' !!}</span>
                                 @endif
                             </button>
                         </th>
@@ -487,7 +487,7 @@ new #[Layout('layouts.app')] class extends Component
                                 Average Cost
 
                                 @if ($sortBy === 'average_cost')
-                                    <span>{{ $sortDirection === 'asc' ? '↑' : '↓' }}</span>
+                                    <span>{!! $sortDirection === 'asc' ? '&uarr;' : '&darr;' !!}</span>
                                 @endif
                             </button>
                         </th>

@@ -93,7 +93,7 @@ new #[Layout('layouts.app')] class extends Component
 
             session()->flash(
                 'success',
-                'Kategori pengeluaran berhasil diperbarui.'
+                'Expense category updated successfully.'
             );
         } else {
             ExpenseCategory::create([
@@ -105,7 +105,7 @@ new #[Layout('layouts.app')] class extends Component
 
             session()->flash(
                 'success',
-                'Kategori pengeluaran berhasil ditambahkan.'
+                'Expense category added successfully.'
             );
         }
 
@@ -143,8 +143,8 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'success',
             $category->is_active
-                ? 'Kategori pengeluaran berhasil diaktifkan.'
-                : 'Kategori pengeluaran berhasil dinonaktifkan.'
+                ? 'Expense category activated successfully.'
+                : 'Expense category deactivated successfully.'
         );
     }
 

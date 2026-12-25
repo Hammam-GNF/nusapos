@@ -53,7 +53,7 @@ class PosShiftTest extends TestCase
             ->set('closingNotes', 'Shift selesai.')
             ->call('closeShift')
             ->assertHasNoErrors()
-            ->assertSee('Shift berhasil ditutup.')
+            ->assertSee('Shift closed successfully.')
             ->assertSee('Shift Closed')
             ->assertDontSee('Complete Payment');
 

@@ -83,8 +83,8 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'success',
             $this->supplierId
-                ? 'Supplier berhasil diperbarui.'
-                : 'Supplier berhasil ditambahkan.'
+                ? 'Supplier updated successfully.'
+                : 'Supplier added successfully.'
         );
 
         $this->resetForm();
@@ -127,8 +127,8 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'success',
             $supplier->is_active
-                ? 'Supplier berhasil diaktifkan.'
-                : 'Supplier berhasil dinonaktifkan.'
+                ? 'Supplier activated successfully.'
+                : 'Supplier deactivated successfully.'
         );
     }
 

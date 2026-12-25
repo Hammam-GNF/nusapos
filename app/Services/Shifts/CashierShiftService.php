@@ -30,13 +30,13 @@ class CashierShiftService
     ): CashierShift {
         if ($openingBalance < 0) {
             throw ValidationException::withMessages([
-                'opening_balance' => 'Modal awal tidak boleh negatif.',
+                'opening_balance' => 'The opening balance must not be negative.',
             ]);
         }
 
         if ($openingBalance > 99999999999999) {
             throw ValidationException::withMessages([
-                'opening_balance' => 'Modal awal tidak boleh melebihi Rp99.999.999.999.999.',
+                'opening_balance' => 'The opening balance must not exceed Rp99.999.999.999.999.',
             ]);
         }
 
@@ -54,7 +54,7 @@ class CashierShiftService
 
             if ($existingShift) {
                 throw ValidationException::withMessages([
-                    'shift' => 'Pengguna masih memiliki shift aktif.',
+                    'shift' => 'The user still has an active shift.',
                 ]);
             }
 
@@ -76,7 +76,7 @@ class CashierShiftService
     ): CashierShift {
         if ($actualBalance < 0) {
             throw ValidationException::withMessages([
-                'actual_balance' => 'Saldo aktual tidak boleh negatif.',
+                'actual_balance' => 'The actual balance must not be negative.',
             ]);
         }
 
@@ -84,7 +84,7 @@ class CashierShiftService
 
         if (mb_strlen($closingNotes) > 1000) {
             throw ValidationException::withMessages([
-                'closing_notes' => 'Catatan maksimal 1000 karakter.',
+                'closing_notes' => 'Closing notes must not exceed 1,000 characters.',
             ]);
         }
 
@@ -105,7 +105,7 @@ class CashierShiftService
 
             if (! $shift) {
                 throw ValidationException::withMessages([
-                    'shift' => 'Shift tidak ditemukan.',
+                    'shift' => 'Shift not found.',
                 ]);
             }
 
@@ -176,7 +176,7 @@ class CashierShiftService
 
         if (! $lockedUser) {
             throw ValidationException::withMessages([
-                'user' => 'Pengguna tidak ditemukan.',
+                'user' => 'User not found.',
             ]);
         }
 
@@ -186,7 +186,7 @@ class CashierShiftService
 
         if (! $store || ! $store->is_active) {
             throw ValidationException::withMessages([
-                'store' => 'Pengguna tidak memiliki outlet aktif.',
+                'store' => 'The user does not have an active store.',
             ]);
         }
 

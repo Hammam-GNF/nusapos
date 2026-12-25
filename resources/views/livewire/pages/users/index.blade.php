@@ -95,7 +95,7 @@ new #[Layout('layouts.app')] class extends Component
 
             session()->flash(
                 'success',
-                'Data pengguna berhasil diperbarui.'
+                'User updated successfully.'
             );
         } else {
             User::create([
@@ -109,7 +109,7 @@ new #[Layout('layouts.app')] class extends Component
 
             session()->flash(
                 'success',
-                'Pengguna berhasil ditambahkan.'
+                'User created successfully.'
             );
         }
 
@@ -175,8 +175,8 @@ new #[Layout('layouts.app')] class extends Component
         session()->flash(
             'success',
             $user->is_active
-                ? 'Pengguna berhasil diaktifkan.'
-                : 'Pengguna berhasil dinonaktifkan.'
+                ? 'User activated successfully.'
+                : 'User deactivated successfully.'
         );
 
         $this->reset('statusUserId', 'targetStatus');
@@ -251,11 +251,11 @@ new #[Layout('layouts.app')] class extends Component
     {{-- Page Heading --}}
     <div>
         <h2 class="text-2xl font-semibold text-gray-900">
-            Manajemen Pengguna
+            User Management
         </h2>
 
         <p class="mt-1 text-sm text-gray-600">
-            Kelola pengguna dan penugasan role dalam sistem.
+            Manage users and their role assignments.
         </p>
     </div>
 
@@ -274,13 +274,13 @@ new #[Layout('layouts.app')] class extends Component
 
         <div class="mb-5">
             <h3 class="text-lg font-semibold text-gray-900">
-                {{ $userId !== null ? 'Edit Pengguna' : 'Tambah Pengguna' }}
+                {{ $userId !== null ? 'Edit User' : 'Add User' }}
             </h3>
 
             <p class="mt-1 text-sm text-gray-500">
                 {{ $userId !== null
-                    ? 'Perbarui identitas dan penugasan pengguna.'
-                    : 'Buat akun Admin atau Kasir untuk outlet aktif.' }}
+                    ? 'Update user details and assignments.'
+                    : 'Create an Admin or Cashier account for an active store.' }}
             </p>
         </div>
 
@@ -288,14 +288,14 @@ new #[Layout('layouts.app')] class extends Component
 
             {{-- Name --}}
             <div>
-                <x-input-label for="name" value="Nama Lengkap" />
+                <x-input-label for="name" value="Full Name" />
 
                 <x-text-input
                     wire:model="name"
                     id="name"
                     type="text"
                     class="mt-1 block w-full"
-                    placeholder="Masukkan nama lengkap"
+                    placeholder="Enter full name"
                     required
                     maxlength="255"
                 />
@@ -315,7 +315,7 @@ new #[Layout('layouts.app')] class extends Component
                     id="email"
                     type="email"
                     class="mt-1 block w-full"
-                    placeholder="Masukkan alamat email"
+                    placeholder="Enter email address"
                     required
                     maxlength="255"
                 />
@@ -327,7 +327,7 @@ new #[Layout('layouts.app')] class extends Component
 
                 @if ($userId !== null)
                     <p class="mt-2 text-xs text-gray-500">
-                        Perubahan email memerlukan verifikasi ulang.
+                        Changing the email address requires re-verification.
                     </p>
                 @endif
             </div>
@@ -344,7 +344,7 @@ new #[Layout('layouts.app')] class extends Component
                         class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                         required
                     >
-                        <option value="">Pilih role</option>
+                        <option value="">Select a role</option>
 
                         @foreach ($roles as $role)
                             <option value="{{ $role->id }}">
@@ -361,7 +361,7 @@ new #[Layout('layouts.app')] class extends Component
 
                 {{-- Store --}}
                 <div>
-                    <x-input-label for="storeId" value="Outlet" />
+                    <x-input-label for="storeId" value="Store" />
 
                     <select
                         wire:model="storeId"
@@ -369,7 +369,7 @@ new #[Layout('layouts.app')] class extends Component
                         class="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-indigo-500 focus:ring-indigo-500"
                         required
                     >
-                        <option value="">Pilih outlet</option>
+                        <option value="">Select a store</option>
 
                         @foreach ($stores as $store)
                             <option value="{{ $store->id }}">
@@ -393,7 +393,7 @@ new #[Layout('layouts.app')] class extends Component
                     <div>
                         <x-input-label
                             for="password"
-                            value="Password Awal"
+                            value="Initial Password"
                         />
 
                         <x-text-input
@@ -414,7 +414,7 @@ new #[Layout('layouts.app')] class extends Component
                     <div>
                         <x-input-label
                             for="password_confirmation"
-                            value="Konfirmasi Password"
+                            value="Confirm Password"
                         />
 
                         <x-text-input
@@ -430,8 +430,7 @@ new #[Layout('layouts.app')] class extends Component
                 </div>
 
                 <p class="text-xs text-gray-500">
-                    Password minimal 8 karakter. Akun baru berstatus aktif
-                    dan belum terverifikasi.
+                    The password must be at least 8 characters. New accounts are active and unverified.
                 </p>
             @endif
 
@@ -443,7 +442,7 @@ new #[Layout('layouts.app')] class extends Component
                         type="button"
                         wire:click="resetForm"
                     >
-                        Batal
+                        Cancel
                     </x-secondary-button>
                 @endif
 
@@ -453,12 +452,12 @@ new #[Layout('layouts.app')] class extends Component
                 >
                     <span wire:loading.remove wire:target="save">
                         {{ $userId !== null
-                            ? 'Simpan Perubahan'
-                            : 'Tambah Pengguna' }}
+                            ? 'Save Changes'
+                            : 'Add User' }}
                     </span>
 
                     <span wire:loading wire:target="save">
-                        Menyimpan...
+                        Saving...
                     </span>
                 </x-primary-button>
 
@@ -471,11 +470,11 @@ new #[Layout('layouts.app')] class extends Component
 
         <div class="border-b border-gray-200 p-5">
             <h3 class="text-lg font-semibold text-gray-900">
-                Daftar Pengguna
+                User List
             </h3>
 
             <p class="mt-1 text-sm text-gray-500">
-                Seluruh pengguna yang terdaftar dalam sistem.
+                All registered users in the system.
             </p>
         </div>
 
@@ -485,7 +484,7 @@ new #[Layout('layouts.app')] class extends Component
                 <thead class="bg-gray-50">
                     <tr>
                         <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-                            Pengguna
+                            User
                         </th>
 
                         <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
@@ -493,7 +492,7 @@ new #[Layout('layouts.app')] class extends Component
                         </th>
 
                         <th class="px-6 py-3 text-left text-xs font-semibold uppercase tracking-wider text-gray-500">
-                            Outlet
+                            Store
                         </th>
 
                         <th class="px-6 py-3 text-center text-xs font-semibold uppercase tracking-wider text-gray-500">
@@ -501,7 +500,7 @@ new #[Layout('layouts.app')] class extends Component
                         </th>
 
                         <th class="px-6 py-3 text-right text-xs font-semibold uppercase tracking-wider text-gray-500">
-                            Aksi
+                            Actions
                         </th>
                     </tr>
                 </thead>
@@ -532,11 +531,11 @@ new #[Layout('layouts.app')] class extends Component
                             <td class="whitespace-nowrap px-6 py-4 text-center">
                                 @if ($user->is_active)
                                     <span class="inline-flex rounded-full bg-green-100 px-3 py-1 text-xs font-medium text-green-700">
-                                        Aktif
+                                        Active
                                     </span>
                                 @else
                                     <span class="inline-flex rounded-full bg-gray-100 px-3 py-1 text-xs font-medium text-gray-600">
-                                        Nonaktif
+                                        Inactive
                                     </span>
                                 @endif
                             </td>
@@ -563,7 +562,7 @@ new #[Layout('layouts.app')] class extends Component
                                                     ? 'text-red-600 hover:text-red-800'
                                                     : 'text-green-600 hover:text-green-800' }}"
                                         >
-                                            {{ $user->is_active ? 'Nonaktifkan' : 'Aktifkan' }}
+                                            {{ $user->is_active ? 'Deactivate' : 'Activate' }}
                                         </button>
 
                                     </div>
@@ -579,7 +578,7 @@ new #[Layout('layouts.app')] class extends Component
                         <tr>
                             <td colspan="5" class="px-6 py-12 text-center">
                                 <p class="text-sm font-medium text-gray-900">
-                                    Belum ada pengguna.
+                                    No users found.
                                 </p>
                             </td>
                         </tr>
@@ -602,24 +601,24 @@ new #[Layout('layouts.app')] class extends Component
         <div class="p-6">
             <h2 class="text-lg font-semibold text-gray-900">
                 {{ $targetStatus
-                    ? 'Aktifkan Pengguna'
-                    : 'Nonaktifkan Pengguna' }}
+                    ? 'Activate User'
+                    : 'Deactivate User' }}
             </h2>
 
             <p class="mt-2 text-sm text-gray-600">
                 @if ($targetStatus)
-                    Akun
+                    The account for
                     <span class="font-semibold text-gray-900">
                         {{ $statusUser?->name }}
                     </span>
-                    akan diaktifkan kembali.
+                    will be reactivated.
                 @else
-                    Akun
+                    The account for
                     <span class="font-semibold text-gray-900">
                         {{ $statusUser?->name }}
                     </span>
-                    akan dinonaktifkan. Data pengguna dan riwayat
-                    transaksi tetap tersimpan.
+                    will be deactivated. User data and transaction history
+                    will be retained.
                 @endif
             </p>
 
@@ -628,7 +627,7 @@ new #[Layout('layouts.app')] class extends Component
                     type="button"
                     x-on:click="$dispatch('close-modal', 'confirm-user-status')"
                 >
-                    Batal
+                    Cancel
                 </x-secondary-button>
 
                 <button
@@ -641,7 +640,7 @@ new #[Layout('layouts.app')] class extends Component
                             ? 'bg-indigo-600 hover:bg-indigo-700'
                             : 'bg-red-600 hover:bg-red-700' }}"
                 >
-                    {{ $targetStatus ? 'Aktifkan' : 'Nonaktifkan' }}
+                    {{ $targetStatus ? 'Activate' : 'Deactivate' }}
                 </button>
             </div>
         </div>

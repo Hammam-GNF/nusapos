@@ -104,7 +104,7 @@ new #[Layout('layouts.app')] class extends Component
                     for="profitDateFrom"
                     class="mb-1.5 block text-sm font-medium text-gray-700"
                 >
-                    Date From
+                    Start Date
                 </label>
 
                 <input
@@ -126,7 +126,7 @@ new #[Layout('layouts.app')] class extends Component
                     for="profitDateTo"
                     class="mb-1.5 block text-sm font-medium text-gray-700"
                 >
-                    Date To
+                    End Date
                 </label>
 
                 <input

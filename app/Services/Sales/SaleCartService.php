@@ -33,7 +33,7 @@ class SaleCartService
 
         if ($shift === null) {
             throw ValidationException::withMessages([
-                'shift' => 'Buka shift kasir terlebih dahulu sebelum mengubah transaksi.',
+                'shift' => 'Open a cashier shift before modifying the sale.',
             ]);
         }
     }
