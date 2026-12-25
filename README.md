@@ -10,6 +10,34 @@ NusaPOS is developed as both a practical retail management application and a por
 
 The application follows a single-business installation model, with store-level data scoping to support future outlet expansion.
 
+## Application Screenshots
+
+Screenshots below use fictional demo data to showcase the main retail workflows.
+
+### Dashboard
+
+![NusaPOS Dashboard](docs/screenshots/01-dashboard.png)
+
+### Point of Sale
+
+![Point of Sale](docs/screenshots/02-pos.png)
+
+### Inventory Overview
+
+![Inventory Overview](docs/screenshots/03-inventory.png)
+
+### Procurement
+
+![Purchase Order Management](docs/screenshots/04-procurement.png)
+
+### Sales Report
+
+![Sales Report](docs/screenshots/05-sales-report.png)
+
+### Profit Report
+
+![Profit Report](docs/screenshots/06-profit-report.png)
+
 ## Core Features
 
 ### Business and User Management
