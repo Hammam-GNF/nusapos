@@ -30,6 +30,10 @@ class DashboardService
 
         $data = [
             'has_active_store' => $store !== null,
+            'store' => $store ? [
+                'name' => $store->name,
+                'code' => $store->code,
+            ] : null,
             'date' => now()->toDateString(),
             'sales' => null,
             'expenses' => null,
