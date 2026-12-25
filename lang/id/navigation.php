@@ -42,6 +42,9 @@ return [
     'expense_report' => 'Laporan Pengeluaran',
     'profit_report' => 'Laporan Laba',
 
+    // Business settings
+    'business_settings' => 'Pengaturan Bisnis',
+
     // User management
     'user_management' => 'Manajemen Pengguna',
     'users' => 'Daftar Pengguna',

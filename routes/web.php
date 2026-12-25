@@ -27,6 +27,16 @@ Route::middleware([
     'auth',
     'store.setup.complete',
     'verified',
+    'can:manage-business-settings',
+])->prefix('business')->name('business.')->group(function () {
+    Volt::route('settings', 'pages.business.settings')
+        ->name('settings');
+});
+
+Route::middleware([
+    'auth',
+    'store.setup.complete',
+    'verified',
     'can:manage-catalog',
 ])->prefix('catalog')->name('catalog.')->group(function () {
     Volt::route('categories', 'pages.catalog.categories.index')
