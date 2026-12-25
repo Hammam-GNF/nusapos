@@ -173,6 +173,16 @@ Route::middleware([
     ->name('profit.index');
 });
 
+Route::middleware([
+    'auth',
+    'store.setup.complete',
+    'verified',
+    'can:manage-users',
+])->prefix('users')->name('users.')->group(function () {
+    Volt::route('/', 'pages.users.index')
+        ->name('index');
+});
+
 Route::view('profile', 'profile')
     ->middleware(['auth'])
     ->name('profile');

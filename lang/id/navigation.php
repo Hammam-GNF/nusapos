@@ -42,4 +42,7 @@ return [
     'expense_report' => 'Laporan Pengeluaran',
     'profit_report' => 'Laporan Laba',
 
+    // User management
+    'user_management' => 'Manajemen Pengguna',
+    'users' => 'Daftar Pengguna',
 ];
