@@ -107,10 +107,14 @@ class PosCustomerTest extends TestCase
 
         Customer::factory()->create([
             'name' => 'Budi Santoso',
+            'phone' => '081234567890',
+            'email' => 'budi@example.com',
         ]);
 
         Customer::factory()->create([
             'name' => 'Siti Aminah',
+            'phone' => '089876543210',
+            'email' => 'siti@example.com',
         ]);
 
         $this->openCashierShift($cashier);
