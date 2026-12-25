@@ -1,58 +1,282 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# NusaPOS
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+NusaPOS is a web-based Point of Sale (POS) and inventory management system designed for small and medium retail businesses.
 
-## About Laravel
+Built with Laravel, Livewire, and MySQL, NusaPOS integrates sales, procurement, inventory, cashier operations, expenses, and business reporting into a single application.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Project Overview
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+NusaPOS is developed as both a practical retail management application and a portfolio project focused on real-world business workflows, maintainable architecture, and automated testing.
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+The application follows a single-business installation model, with store-level data scoping to support future outlet expansion.
 
-## Learning Laravel
+## Core Features
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
+### Business and User Management
+- Business and store setup
+- Role-based access for owners, administrators, and cashiers
+- User management and authorization
+- Store-scoped business operations
 
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+### Product Catalog
+- Product management
+- Category, brand, and unit management
+- Product activation and deactivation
 
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
+### Procurement
+- Purchase order management
+- Goods receipt processing
+- Partial and complete purchase receiving
+- Inventory updates based on received goods
 
-## Agentic Development
+### Inventory
+- Store-level stock management
+- Stock adjustments
+- Stock movement history
+- Weighted average inventory costing
+- Inventory valuation
 
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
+### Point of Sale
+- Product selection and shopping cart
+- Sales checkout
+- Payment method management
+- Cash payment and change calculation
+- Sales returns
+- Transaction history and invoice printing
+
+### Customer Management
+- Customer records
+- Customer selection during checkout
+- Walk-in customer transactions
+
+### Cashier Shifts
+- Shift opening and closing
+- Opening cash balance
+- Cash reconciliation
+- Shift history
+
+### Expenses and Reporting
+- Business expense management
+- Sales reporting
+- Inventory reporting
+- Profit reporting
+- Dashboard metrics
+
+## Technology Stack
+
+| Layer | Technology |
+| --- | --- |
+| Backend | PHP 8.3, Laravel 13 |
+| Frontend | Livewire 3, Laravel Volt |
+| Styling | Tailwind CSS |
+| Database | MySQL |
+| Build Tool | Vite 8 |
+| Testing | PHPUnit |
+| Version Control | Git and GitHub |
+| Continuous Integration | GitHub Actions |
+
+## Architecture
+
+NusaPOS follows a modular monolith architecture within the Laravel ecosystem.
+
+Business logic is organized by domain, with dedicated services responsible for critical workflows such as checkout, inventory processing, procurement, and reporting.
+
+Key architectural decisions include:
+
+- Store-scoped data access
+- Role-based authorization
+- Database transactions for critical operations
+- Inventory movement tracking
+- Integer-based monetary values in Indonesian Rupiah
+- Decimal-based product quantities
+- Automated feature testing
+
+## Business Rules
+
+- Each installation represents one business.
+- Business operations are scoped to the relevant store.
+- Monetary values are stored as integers in Rupiah.
+- Product quantities support up to three decimal places.
+- Inventory costs are calculated using weighted average costing.
+- Cashier sales operations require an active cashier shift.
+- Critical inventory and sales operations use database transactions.
+
+## Requirements
+
+- PHP 8.3 or higher, compatible with the project's Composer constraints
+- Composer 2
+- Node.js 22 and npm
+- MySQL
+- Git
+
+For automated testing, SQLite support is also required.
+
+## Installation
+
+### 1. Clone the repository
 
 ```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
+git clone https://github.com/Hammam-GNF/nusapos.git
+cd nusapos
+git switch develop
 ```
 
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
+### 2. Install PHP dependencies
 
-## Contributing
+```bash
+composer install
+```
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+### 3. Configure the environment
 
-## Code of Conduct
+Copy the example environment file:
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+```bash
+cp .env.example .env
+```
 
-## Security Vulnerabilities
+On Windows PowerShell:
 
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
+```powershell
+Copy-Item .env.example .env
+```
 
-## License
+Create a MySQL database named `nusapos` and update the following values in `.env` according to your local database configuration:
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+```env
+APP_NAME=NusaPOS
+APP_URL=http://localhost:8000
+APP_LOCALE=en
+APP_FALLBACK_LOCALE=en
+APP_TIMEZONE=Asia/Jakarta
+
+DB_CONNECTION=mysql
+DB_HOST=127.0.0.1
+DB_PORT=3306
+DB_DATABASE=nusapos
+DB_USERNAME=root
+DB_PASSWORD=
+```
+
+Adjust the database credentials to match your local environment.
+
+### 4. Generate the application key
+
+```bash
+php artisan key:generate
+```
+
+### 5. Run migrations and seeders
+
+```bash
+php artisan migrate --seed
+```
+
+The default seeders initialize roles, units, and payment methods.
+
+### 6. Create the initial Owner account
+
+Public registration is disabled. After running the database seeders, create the initial Owner account using Laravel Tinker.
+
+Start Tinker:
+
+```bash
+php artisan tinker
+```
+
+Run the following commands interactively:
+
+```php
+$role = \App\Models\Role::where('slug', 'owner')->firstOrFail();
+
+$password = \Laravel\Prompts\password('Enter the Owner password', required: true);
+
+$owner = \App\Models\User::create([
+    'name' => 'Business Owner',
+    'email' => 'owner@example.com',
+    'password' => $password,
+    'role_id' => $role->id,
+    'store_id' => null,
+    'is_active' => true,
+]);
+
+$owner->forceFill([
+    'email_verified_at' => now(),
+])->save();
+
+unset($password);
+```
+
+Replace the name and email address with your own values before creating the account.
+
+The password is entered interactively and hashed by the User model. The account is marked as verified for local development.
+
+Exit Tinker:
+
+```php
+exit
+```
+
+Log in using the newly created Owner account. The application will redirect the Owner to Store Setup before allowing access to the dashboard.
+
+This procedure is intended for local development. Do not use example credentials or manually bypass email verification in a production environment.
+
+### 7. Install frontend dependencies
+
+```bash
+npm ci
+npm run build
+```
+
+On Windows PowerShell, if script execution restrictions block npm:
+
+```powershell
+npm.cmd ci
+npm.cmd run build
+```
+
+### 8. Start the application
+
+```bash
+php artisan serve
+```
+
+Open the application at:
+
+http://localhost:8000
+
+## Development
+
+For the local development workflow:
+
+```bash
+php artisan dev
+```
+
+This command starts the development processes configured by the project.
+
+## Automated Testing
+
+Run the complete test suite:
+
+```bash
+php artisan test
+```
+
+The test configuration uses an in-memory SQLite database to isolate automated tests from the local MySQL database.
+
+The test suite covers business workflows including:
+
+- Authorization
+- Product management
+- Procurement
+- Inventory
+- Sales and checkout
+- Cashier shifts
+- Reporting
+
+## Project Status
+
+NusaPOS is under active development.
+
+The core retail workflows have been implemented, including procurement, inventory management, POS transactions, cashier shifts, expenses, and reporting.
